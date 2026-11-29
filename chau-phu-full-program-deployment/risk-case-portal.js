@@ -1,0 +1,204 @@
+'use strict';
+/* Incremental subpanel inside the existing home/requests/reports/schedule pages.
+ * No new top-level tabs; no localStorage event store; all mutations use /api/cases.
+ */
+(function(root){
+ let data={cases:[],caseNotices:[]},loaded=false,fetching=false,lastError='',lastFetch=0;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const role=()=>root.MekongPortal?.role||'entry';
+ const profile=()=>root.MekongCloud?.profile||{};
+ const demo=()=>profile()?.demo===true;
+ const now=()=>new Date().toISOString();
+ function iso(v){return v?new Date(v).toISOString():null;}
+ const currentCases=()=>Array.isArray(data.cases)?data.cases:[];
+ const noticeFor=id=>(data.caseNotices||[]).filter(n=>n.caseId===id);
+ function section(parent,id){
+  if(!parent)return null;
+  let el=parent.querySelector('#'+id);
+  if(!el){el=document.createElement('section');el.id=id;el.className='card';el.setAttribute('aria-label','급수 위험 신고 처리');parent.append(el);}
+  return el;
+ }
+ function statusText(c){return c.priority+' · '+c.status;}
+ const actions={
+  cooperative:{RECEIVED:[['case.triage','신고 접수·긴급도 판정']],
+    TRIAGED:[['case.feasibility','시설·공급 가능성 검토']],
+    CORRECTIVE_ACTION_REQUIRED:[['case.cooperative.recheck','현장 재검토 요청']],
+    RESOLVED:[['case.cooperative.close','사건 종료']]},
+  operator:{FEASIBILITY_REVIEW:[['case.operator.decide','운영 결정 기록']],
+    OPERATOR_DECISION:[['case.operator.propose','일정 변경안 제출']],
+    PLAN_PUBLISHED:[['case.operation.link','기존 가동기록 연결']]},
+  platform:{PLAN_CHANGE_PENDING:[['case.platform.publish','일정 변경 승인·게시']]},
+  manager:{DELIVERY_IN_PROGRESS:[['case.manager.review','독립 급수이행 검토']],
+    DELIVERY_REVIEW:[['case.manager.corrective','시정·재측정 요청'],['case.manager.resolve','해결 확인']]},
+  farmer:{PLAN_PUBLISHED:[['case.farmer.confirm','변경 안내 확인'],['case.farmer.dispute','이의제기']],
+    DELIVERY_REVIEW:[['case.farmer.confirm','급수 결과 확인'],['case.farmer.dispute','급수 결과 이의제기']],
+    RESOLVED:[['case.farmer.confirm','해결 결과 확인'],['case.farmer.dispute','이의제기']]}
+ };
+ function formForRole(c,who){
+  const operations=actions[who]?.[c.status]||[];
+  const notices=who==='cooperative'||who==='platform' ?[['case.notice.issue','앱·종이 변경 고지 새로 발행']]:[];
+  const opts=operations.concat(c.planning&&['PLAN_PUBLISHED','DELIVERY_IN_PROGRESS','DELIVERY_REVIEW','CORRECTIVE_ACTION_REQUIRED','RESOLVED'].includes(c.status)?notices:[]);
+  return opts.map(([id,label])=>
+    '<button type="button" class="btn btn-secondary btn-small" data-risk-action="'+esc(id)+'" data-risk-case="'+esc(c.caseId)+'">'+esc(label)+'</button>').join('');
+ }
+ function caseCard(c,who){
+  const versions=c.previousPlanning?'<p>원 계획: '+esc(c.previousPlanning.originalDeliveryAt||'미등록')+
+    ' · 계획 버전 '+esc(c.previousPlanning.approvedPlanVersion)+'</p>':'';
+  const changed=c.planning?'<p><b>게시된 변경 일정:</b> '+esc(c.planning.revisedDeliveryAt||'공급불가·대체조치 검토')+
+     ' · 승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>':'';
+  const delivery=c.deliveryReview?'<p>급수이행: <b>'+esc(c.deliveryReview.complianceStatus||'UNVERIFIED')+
+    '</b> · 원인 '+esc(c.deliveryReview.failureCause||'CAUSE_UNVERIFIED')+'</p>':'';
+  const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(n.channel)+' · '+esc(n.status)+' · '+esc(n.createdAt)+'</p>').join('');
+  const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history">'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
+  return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
+   '<p><b>'+esc(statusText(c))+'</b> · '+esc(c.caseType)+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
+   '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
+    ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
+   '<p>'+esc(c.description||'')+'</p>'+
+   '<p>운영자 결정: '+esc(c.operatorDecision?.decision||'확인 대기')+
+    ' · 사유 '+esc(c.operatorDecision?.reason||'미등록')+'</p>'+versions+changed+delivery+notices+history+
+   (who==='farmer'?'':'<label>처리 사유·확인 증빙<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
+   (who==='operator'&&c.status==='FEASIBILITY_REVIEW'?
+    '<label>운영안<select data-risk-decision><option value="REDELIVERY">재급수</option><option value="RESCHEDULE">일정 변경</option><option value="CANNOT_SUPPLY">공급 불가</option></select></label>'+
+    '<label>변경 희망시각<input data-risk-time type="datetime-local"></label>':'')+
+   (who==='manager'&&c.status==='DELIVERY_REVIEW'?
+    '<label>시정 재확인 예정<input data-risk-recheck type="datetime-local"></label>':'')+
+   (who==='farmer'?
+    '<label>회신·이의 사유<input data-risk-reason type="text" maxlength="1000" placeholder="확인 내용 또는 이의 사유"></label>':'')+
+   '<div class="risk-case-actions">'+formForRole(c,who)+'</div></article>';
+ }
+ function farmerForm(){
+  const requests=root.MekongBenefit?.getState()?.requests||[];
+  return '<form id="riskCaseNewForm"><h3>물 부족·급수 지연·염수 위험 신고</h3>'+
+    '<p>담당 RMU에 접수되며 접수시각은 서버에서 기록됩니다. 신고만으로 공급·중단이 승인되지 않습니다.</p>'+
+    '<label>신고 유형<select name="caseType" required><option value="WATER_SHORTAGE">급수 부족</option>'+
+    '<option value="DELIVERY_DELAY">급수 지연</option><option value="SALINITY_WARNING">염수 경고</option></select></label>'+
+    '<label>기존 급수 요청 연결(선택)<select name="linkedRequestId"><option value="">연결 안 함</option>'+
+    requests.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id)+' · '+esc(x.weekStart)+'</option>').join('')+
+    '</select></label>'+
+    '<label>희망 급수시각<input name="requestedDeliveryAt" type="datetime-local"></label>'+
+    '<label>농업상 필요 마감시각<input name="requiredByAt" type="datetime-local"></label>'+
+    '<label>현장 내용<textarea name="description" rows="2" minlength="5" maxlength="1500" required></textarea></label>'+
+    '<label><input type="checkbox" name="emergencyFieldCheckRequested"> 안전 긴급 현장 확인 요청(우선 연락)</label>'+
+    '<details><summary>염도 측정자료(없으면 미확인)</summary>'+
+    '<label>염도<input type="number" name="fieldSalinity" min="0" step="any"></label>'+
+    '<label>단위<input name="salinityUnit" placeholder="예: ppt"></label>'+
+    '<label>측정시각<input name="measurementAt" type="datetime-local"></label>'+
+    '<label>측정 위치<input name="measurementLocation"></label>'+
+    '<label>측정 출처<input name="measurementSource"></label></details>'+
+    '<button class="btn btn-primary" type="submit">공동 사건으로 신고 접수</button></form>';
+ }
+ function activePage(){return document.body.dataset.portalPage||'';}
+ function render(page=activePage()){
+  if(!document.body||role()==='entry')return;
+  const who=role(),parent=document.getElementById('portalRequestsContent');
+  const rootPanel=section(parent,'riskCaseRequestsPanel');
+  if(rootPanel){
+   rootPanel.hidden=page!=='requests';
+   if(page==='requests'){
+    rootPanel.innerHTML='<h2>급수 위험 신고·처리함</h2>'+
+      '<p>단일 caseId · 공용 서버기록 · 원 급수요청은 linkedRequestId로만 연결</p>'+
+      (demo()?'<p>[가정·시연] 공개 시연계정은 실제 사건 쓰기·승인 불가.</p>':'')+
+      (lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+
+      (who==='farmer'?farmerForm():'')+
+      (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>');
+   }
+  }
+  if(page==='home'&&who==='farmer'){
+   const home=section(document.getElementById('portalHomeContent'),'riskCaseFarmerHome');
+   if(home)home.innerHTML='<h2>내 신고 처리 결과</h2>'+
+     (loaded?currentCases().slice(0,5).map(c=>'<p><b>'+esc(c.caseId)+'</b> · '+esc(statusText(c))+
+       ' · '+esc(c.operatorDecision?.decision||'운영자 확인 대기')+'</p>').join('')||'<p>신고 없음</p>':'<p>조회 중</p>');
+  }
+  if(page==='reports'&&who==='manager'){
+   const reports=section(document.getElementById('portalReportsContent'),'riskCaseManagerReports');
+   if(reports)reports.innerHTML='<h2>급수 불이행·시정 검토</h2>'+
+     (loaded?currentCases().filter(c=>['DELIVERY_IN_PROGRESS','DELIVERY_REVIEW','CORRECTIVE_ACTION_REQUIRED','RESOLVED'].includes(c.status))
+       .map(c=>caseCard(c,who)).join('')||'<p>독립 검토 사건 없음</p>':'<p>조회 중</p>');
+  }
+  if(page==='schedule'){
+   const schedule=section(document.getElementById('portalScheduleContent'),'riskCaseScheduleOverlay');
+   if(schedule){
+    const cases=currentCases().filter(c=>c.planning&&c.status!=='RECEIVED');
+    schedule.innerHTML='<h3>승인·게시된 급수 변경(원 물수요·AWD 계산은 유지)</h3>'+
+      (cases.length?cases.map(c=>'<p><b>'+esc(c.caseId)+'</b> · '+esc(c.farmId)+' · 원 일정 '+
+        esc(c.previousPlanning?.originalDeliveryAt||'미등록')+' → 승인 '+esc(c.planning.revisedDeliveryAt||'공급 불가')+
+        ' · 판정 '+esc(c.deliveryReview?.complianceStatus||'UNVERIFIED')+'</p>').join(''):'<p>게시된 변경 없음</p>');
+   }
+  }
+ }
+ async function api(method='GET',payload=null){
+  const url='/api/cases'+(demo()?'?workspace=demo':'');
+  const response=await fetch(url,{method,credentials:'same-origin',cache:'no-store',
+    headers:{'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});
+  let parsed={};try{parsed=await response.json();}catch{}
+  if(!response.ok)throw Error(parsed.code||'CASE_SERVER_UNAVAILABLE');
+  return parsed;
+ }
+ async function refresh(force=false){
+  if(!root.MekongCloud?.enabled||!root.MekongCloud?.approved||fetching)return;
+  if(!force&&Date.now()-lastFetch<3500)return;
+  fetching=true;
+  try{data=await api();loaded=true;lastError='';lastFetch=Date.now();}
+  catch(err){lastError=err.message;}
+  finally{fetching=false;render();}
+ }
+ async function command(action,c,extra={}){
+  const payload={caseId:c.caseId,...extra};
+  const result=await api('POST',{action,expectedVersion:c._version??0,data:payload});
+  data=result;loaded=true;lastError='';render();
+  root.dispatchEvent(new CustomEvent('mekong:records-updated'));
+  return result;
+ }
+ async function onClick(event){
+  const btn=event.target.closest('[data-risk-action]');if(!btn)return;
+  event.preventDefault();
+  const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
+  const card=btn.closest('[data-risk-card]'),note=card.querySelector('[data-risk-reason]')?.value?.trim()||'';
+  const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
+  if(act==='case.triage')extra.approvedDelayConfirmed=c.caseType==='DELIVERY_DELAY';
+  if(act==='case.feasibility')Object.assign(extra,{connectionStatus:'UNVERIFIED',facilityStatus:'UNVERIFIED',qualityStatus:'UNVERIFIED'});
+  if(act==='case.operator.decide')Object.assign(extra,{decision:card.querySelector('[data-risk-decision]').value,
+    proposedDeliveryAt:iso(card.querySelector('[data-risk-time]').value)});
+  if(act==='case.operator.propose')Object.assign(extra,{weekStart:c.requestedDeliveryAt?.slice(0,10)||
+    root.MekongCloud?.snapshot?.planning?.plan?.weeks?.[0]?.startDate,
+    expectedPublishedPlanVersion:root.MekongCloud?.snapshot?.planning?._version});
+  if(act==='case.platform.publish')Object.assign(extra,{approvedPlanSourceVersion:String(c.previousPlanning?.approvedPlanVersion??'')});
+  if(act==='case.manager.corrective')extra.recheckAt=iso(card.querySelector('[data-risk-recheck]')?.value||'');
+  if(act==='case.notice.issue')extra.channel=(root.MekongCloud?.snapshot?.deliveryPreferences||[])
+    .find(x=>x.farmId===c.farmId)?.channel||'app';
+  btn.disabled=true;
+  try{await command(act,c,extra);}catch(error){lastError=error.message;render();}
+  finally{btn.disabled=false;}
+ }
+ async function onSubmit(event){
+  if(event.target.id!=='riskCaseNewForm')return;
+  event.preventDefault();const form=event.target,submit=form.querySelector('[type=submit]');
+  const fields=Object.fromEntries(new FormData(form));
+  const payload={
+   caseId:'CASE-'+crypto.randomUUID(),caseType:fields.caseType,description:fields.description,
+   linkedRequestId:fields.linkedRequestId||null,requestedDeliveryAt:iso(fields.requestedDeliveryAt),
+   requiredByAt:iso(fields.requiredByAt),
+   emergencyFieldCheckRequested:!!fields.emergencyFieldCheckRequested,
+   fieldSalinity:fields.fieldSalinity===''?null:Number(fields.fieldSalinity),
+   salinityUnit:fields.salinityUnit||null,
+   measurementAt:iso(fields.measurementAt),measurementLocation:fields.measurementLocation||null,
+   measurementSource:fields.measurementSource||null,evidenceIds:[]
+  };
+  submit.disabled=true;
+  try{const result=await api('POST',{action:'case.create',expectedVersion:0,data:payload});
+    data=result;loaded=true;lastError='';render();}
+  catch(error){lastError=error.message;render();}
+  finally{submit.disabled=false;}
+ }
+ let renderScheduled=false;
+ function scheduled(){if(renderScheduled)return;renderScheduled=true;requestAnimationFrame(()=>{renderScheduled=false;render();});}
+ document.addEventListener('click',onClick);
+ document.addEventListener('submit',onSubmit);
+ root.addEventListener('mekong:records-updated',()=>{scheduled();refresh();});
+ root.addEventListener('focus',()=>refresh(true));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
+ setInterval(()=>{if(!document.hidden)refresh();},15000);
+ root.MekongRiskCasePortal={render,refresh,getSnapshot:()=>data};
+ scheduled();refresh(true);
+})(window);
