@@ -1,58 +1,65 @@
-name: V61 source audit and baseline tests
+name: V61 functional parity and protected-core checks
 on:
   push:
     branches:
       - feature/integrate-v61-awd-functional-parity
-  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
 permissions:
   contents: read
 jobs:
-  audit:
+  parity:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Inspect original V61 ZIP without changing app sources
+      - name: Verify and extract original V61 ZIP for reference tests only
         shell: bash
         run: |
           git fetch --depth=1 origin 'refs/heads/소원-화면-구현:refs/remotes/origin/v61-source'
           git show 'refs/remotes/origin/v61-source:chau-phu-full-program-deployment/mekong-v61-awd-settlement.zip' >/tmp/v61-original.zip
-          python3 - <<'PY'
-          import zipfile,os,re
-          z=zipfile.ZipFile('/tmp/v61-original.zip')
-          files=[i for i in z.infolist() if not i.is_dir()]
-          print('V61 ZIP files:',len(files),'uncompressed:',sum(i.file_size for i in files))
-          for i in files:
-              if re.search(r'(index\.html|v61\.js|role-gateway\.js|settlement-demo\.js|formula-engine\.js|test)',i.filename,re.I):
-                  print('SOURCE',i.filename,i.file_size)
-          for name in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js','test-awd-compute.cjs','test-settlement-demo.cjs','test-gateway.cjs','test-layers.cjs','test-v61.cjs','test-formula.cjs']:
-              targets=[i for i in files if i.filename.rsplit('/',1)[-1]==name]
-              for item in targets:
-                  s=z.read(item).decode('utf-8-sig',errors='replace')
-                  print('=== BEGIN',name,len(s),'chars ===')
-                  print(s[:90000])
-                  print('=== END',name,'(FULL FILE) ===')
-          entry=z.read('index.html').decode('utf-8-sig',errors='replace')
-          for needle in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js','AWD','dryDays','__MEKONG_TEST__','<script','crop','benefit']:
-              print('INDEX_OCCURRENCES',needle,entry.count(needle))
-          print('INDEX_TRAILING_SCRIPT_TAGS',re.findall(r'<script[^>]*src=[^>]*>',entry[-35000:],re.I))
-          PY
-      - name: Run ZIP source tests
-        shell: bash
-        run: |
           mkdir -p /tmp/v61-source
           python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile('/tmp/v61-original.zip') as z:
-            for item in z.infolist():
-              if '/' not in item.filename and (item.filename.endswith(('.js','.cjs')) or item.filename=='index.html'):
-                with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
+          import os,zipfile
+          z=zipfile.ZipFile('/tmp/v61-original.zip')
+          assert z.testzip() is None, 'Corrupt source ZIP'
+          expected={'index.html','v61.js','role-gateway.js','settlement-demo.js','formula-engine.js',
+                    'test-awd-compute.cjs','test-settlement-demo.cjs','test-gateway.cjs',
+                    'test-layers.cjs','test-v61.cjs','test-formula.cjs'}
+          names={os.path.basename(i.filename) for i in z.infolist() if not i.is_dir()}
+          assert expected <= names, f'Missing original reference files: {expected-names}'
+          for item in z.infolist():
+            if item.filename in expected and item.file_size<10000000:
+              with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
+          print('Source ZIP verified: original HTML + 4 JS + 6 test files')
           PY
-          cd /tmp/v61-source
-          node --test test-*.cjs
-      - name: Run existing tests
+      - name: Run unchanged V61 reference tests
+        working-directory: /tmp/v61-source
+        run: node --test test-*.cjs
+      - name: Run main and integration tests
         working-directory: chau-phu-full-program-deployment
         run: |
           npm ci
           npm test
+      - name: Verify new JS syntax and protected main parity
+        shell: bash
+        run: |
+          cd chau-phu-full-program-deployment
+          node --check benefit-settlement.js
+          node --check formula-engine.js
+          node --check v61-supervision.js
+          node --check v61-formula-registry.js
+          node --check v61-parity-ui.js
+          cd ..
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          git diff --exit-code origin/main HEAD -- \
+            chau-phu-full-program-deployment/index.html \
+            chau-phu-full-program-deployment/role-portals.js \
+            chau-phu-full-program-deployment/shared-portal.js \
+            chau-phu-full-program-deployment/water-flow.js \
+            chau-phu-full-program-deployment/weekly-supply.js \
+            chau-phu-full-program-deployment/api \
+            chau-phu-full-program-deployment/supabase/migrations \
+            chau-phu-full-program-deployment/data
