@@ -619,7 +619,7 @@
     // Load additive V61 demo adapters after the existing benefit engine initializes.
     // Keep the original benefit comparison and all RMU/water algorithms unchanged.
     if (!document.querySelector('script[data-v61-parity]')) {
-      for (const file of ['formula-engine.js','v61-supervision.js','v61-formula-registry.js','v61-parity-ui.js']) {
+      for (const file of ['formula-engine.js','v61-supervision.js','v61-formula-registry.js','v61-parity-ui.js','awd-daily-view.js']) {
         const script = document.createElement('script');
         script.src = './' + file;
         script.async = false;
