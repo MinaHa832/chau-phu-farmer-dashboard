@@ -38,6 +38,16 @@
   const operations=actions[who]?.[c.status]||[];
   const notices=who==='cooperative'||who==='platform' ?[['case.notice.issue','앱·종이 변경 고지 새로 발행']]:[];
   const opts=operations.concat(c.planning&&['PLAN_PUBLISHED','DELIVERY_IN_PROGRESS','DELIVERY_REVIEW','CORRECTIVE_ACTION_REQUIRED','RESOLVED'].includes(c.status)?notices:[]);
+  if(who==='manager'&&c.caseType==='SALINITY_WARNING'&&c.status!=='CLOSED')
+   opts.push(['case.manager.safety','현장 염도·시설안전 독립 검증']);
+  if(who==='manager'&&c.facilityState?.status==='ACTUALLY_STOPPED')
+   opts.push(['case.manager.safety.resumeReview','재측정·시설검사 후 재개 검토']);
+  if(who==='operator'&&c.safetyReview?.status==='INTAKE_HOLD_RECOMMENDED'&&
+     c.facilityState?.status!=='ACTUALLY_STOPPED'&&c.facilityState?.status!=='ACTUALLY_RESUMED')
+   opts.push(['case.operator.safety.stop','운영권자 실제 중단 기록']);
+  if(who==='operator'&&c.facilityState?.status==='ACTUALLY_STOPPED'&&
+    c.facilityState?.resumeStatus==='RESUME_REVIEW_READY')
+   opts.push(['case.operator.safety.resume','운영권자 실제 재개 기록']);
   return opts.map(([id,label])=>
     '<button type="button" class="btn btn-secondary btn-small" data-risk-action="'+esc(id)+'" data-risk-case="'+esc(c.caseId)+'">'+esc(label)+'</button>').join('');
  }
@@ -48,13 +58,15 @@
      ' · 승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>':'';
   const delivery=c.deliveryReview?'<p>급수이행: <b>'+esc(c.deliveryReview.complianceStatus||'UNVERIFIED')+
     '</b> · 원인 '+esc(c.deliveryReview.failureCause||'CAUSE_UNVERIFIED')+'</p>':'';
+  const safety=c.safetyReview?'<p>수질/시설 검토: <b>'+esc(c.safetyReview.status||'UNVERIFIED')+
+    '</b> · 실제 가동상태 '+esc(c.facilityState?.status||'중단·재개 실행기록 없음')+'</p>':'';
   const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(n.channel)+' · '+esc(n.status)+' · '+esc(n.createdAt)+'</p>').join('');
   const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history">'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
   return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
    '<p><b>'+esc(statusText(c))+'</b> · '+esc(c.caseType)+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
    '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
     ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
-   '<p>'+esc(c.description||'')+'</p>'+
+   '<p>'+esc(c.description||'')+'</p>'+safety+
    '<p>운영자 결정: '+esc(c.operatorDecision?.decision||'확인 대기')+
     ' · 사유 '+esc(c.operatorDecision?.reason||'미등록')+'</p>'+versions+changed+delivery+notices+history+
    (who==='farmer'?'':'<label>처리 사유·확인 증빙<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
@@ -63,6 +75,25 @@
     '<label>변경 희망시각<input data-risk-time type="datetime-local"></label>':'')+
    (who==='manager'&&c.status==='DELIVERY_REVIEW'?
     '<label>시정 재확인 예정<input data-risk-recheck type="datetime-local"></label>':'')+
+   (who==='manager'&&c.caseType==='SALINITY_WARNING'?
+     '<details><summary>수질 독립 검증 입력</summary>'+
+      '<label>현장 염도<input data-risk-salinity type="number" min="0" step="any" placeholder="측정 전이면 공란"></label>'+
+      '<label>단위<input data-risk-unit placeholder="예: ppt"></label>'+
+      '<label>측정 위치<input data-risk-location></label>'+
+      '<label>측정 출처<input data-risk-source></label>'+
+      '<label>측정시각<input data-risk-measured-at type="datetime-local"></label>'+
+      '<label>재배 작물<input data-risk-crop placeholder="rice"></label>'+
+      '<label>생육단계<input data-risk-stage placeholder="verified-stage"></label>'+
+      '<label><input type="checkbox" data-risk-alert>공식 지역 경보</label>'+
+      '<label><input type="checkbox" data-risk-conflict>현장값과 공식자료 불일치</label></details>':'')+
+   (who==='operator'&&c.caseType==='SALINITY_WARNING'?
+      '<details><summary>현장 중단·재개 실행 증빙</summary>'+
+      '<label>중단/재개 시각<input data-risk-executed-at type="datetime-local"></label>'+
+      '<label>승인 절차 ID<input data-risk-procedure-id></label>'+
+      '<label>재개 조건<input data-risk-resume-conditions></label></details>':'')+
+   (who==='manager'&&c.facilityState?.status==='ACTUALLY_STOPPED'?
+      '<label><input data-risk-water-retested type="checkbox">수질 재측정 확인</label>'+
+      '<label><input data-risk-facility-inspected type="checkbox">시설 안전점검 확인</label>':'')+
    (who==='farmer'?
     '<label>회신·이의 사유<input data-risk-reason type="text" maxlength="1000" placeholder="확인 내용 또는 이의 사유"></label>':'')+
    '<div class="risk-case-actions">'+formForRole(c,who)+'</div></article>';
