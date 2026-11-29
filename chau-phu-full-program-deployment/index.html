@@ -818,19 +818,26 @@
   function computeWeek(f,index){
     const key=dataset.meta.version+'|'+climateMode+'|'+apiVersion+'|'+calendarStart+'|'+JSON.stringify(f)+'|'+index;
     if(WEEK_CACHE.has(key))return WEEK_CACHE.get(key);
-    const out={status:'pre',volume:null,etc:0,net:0,grossPlannedM3:0,effectiveRainCreditM3:0,days:7,activeDays:0,dryDays:0,climateDays:0,missingDays:0,
+    const out={status:'pre',volume:null,etc:0,net:0,grossPlannedM3:0,effectiveRainCreditM3:0,days:7,activeDays:0,dryDays:0,climateDays:0,missingDays:0,daily:[],
       cropStatus:'CROP_PRE_SOWING',climateStatus:'CLIMATE_UNAVAILABLE',climateSources:[],stage:'파종 전',period:weekStart(index),notes:[],et0Mean:null,rainfall:null,kcMean:null};
     const ea=efficiency(f),ec=conveyance(),monthCache={};let hasMissing=false,hasActive=false,hasEnded=false,hasPre=false;
     let net=0,etc=0,planned=0,grossPlanned=0,effectiveRainCredit=0,dryDays=0,stageLabel='',incompleteMonthlyRain=false;
     let et0Sum=0,rainSum=0,kcSum=0;const sources=new Set();
     for(let d=0;d<7;d++){
       const dt=addDays(out.period,d),p=dailyProfile(f,dt);
+      // v61-daily-parity: daily output without changing weekly formulas.
+      const dailyRow={date:dt,age:p.age,stage:p.stage,status:p.status,
+        et0:p.et0,kc:p.kc,etC:p.etC,rain:p.rain??null,effectiveRainMm:null,
+        netMm:null,plannedM3:null,awdDry:false,
+        climateSource:null,climateStatus:p.status==='missing'?'CLIMATE_MISSING':p.status,
+        finalWeekStatus:null};
+      out.daily.push(dailyRow);
       if(p.status==='pre'){hasPre=true;continue}
       if(p.status==='ended'){hasEnded=true;continue}
       hasActive=true;out.activeDays++;stageLabel=p.stage;
       if(p.status==='missing'||p.status==='nocrop'){hasMissing=true;out.missingDays++;continue}
       out.climateDays++;et0Sum+=p.et0;rainSum+=p.rain;kcSum+=p.kc;
-      sources.add(weatherStatus(dt));
+      sources.add(weatherStatus(dt));dailyRow.climateSource=weatherStatus(dt);dailyRow.climateStatus='CLIMATE_AVAILABLE';
       if(p.rain>0){
         const mo=dt.slice(0,7),length=Number(monthLast(mo+'-01').slice(8));
         const ok=Array.from({length},(_,k)=>weatherFor(mo+'-'+String(k+1).padStart(2,'0'))).filter(goodClimate).length;
@@ -843,10 +850,10 @@
         const rainTotal=full.reduce((s,x)=>s+(weatherFor(x)?.rain||0),0);
         pe=rainTotal>0?effectiveRainByMonth(f,month,monthCache)*p.rain/rainTotal:0;
       }
-      etc+=p.etC;const dailyNet=Math.max(0,p.etC-pe);net+=dailyNet;
+      etc+=p.etC;const dailyNet=Math.max(0,p.etC-pe);net+=dailyNet;dailyRow.effectiveRainMm=pe;dailyRow.netMm=dailyNet;
       const dry=Boolean(f.awd&&f.crop==='rice'&&p.age>=28&&p.age<=34);
-      if(dry){dryDays++;continue}
-      if(ea&&ec&&ea>0&&ec>0){const volumeFactor=10*f.area/(ea*ec);grossPlanned+=(p.etC*volumeFactor);effectiveRainCredit+=(Math.min(p.etC,pe)*volumeFactor);planned+=(dailyNet*volumeFactor);}
+      dailyRow.awdDry=dry;if(dry){dryDays++;dailyRow.plannedM3=0;continue}
+      if(ea&&ec&&ea>0&&ec>0){const volumeFactor=10*f.area/(ea*ec);grossPlanned+=(p.etC*volumeFactor);effectiveRainCredit+=(Math.min(p.etC,pe)*volumeFactor);planned+=(dailyNet*volumeFactor);dailyRow.plannedM3=dailyNet*volumeFactor;}
     }
     out.etc=etc;out.net=net;out.grossPlannedM3=grossPlanned;out.effectiveRainCreditM3=effectiveRainCredit;out.dryDays=dryDays;
     out.stage=stageLabel||(hasEnded?'작기 종료':'파종 전');out.cropStatus=hasActive?'CROP_ACTIVE':hasEnded?'CROP_ENDED':'CROP_PRE_SOWING';
@@ -862,6 +869,8 @@
     if(out.climateDays&&out.climateSources.some(x=>x==='OPEN_METEO_LIVE'||x==='OPEN_METEO_CACHED'))out.notes.push('Open-Meteo 단기예보 기반 · 실측 아님');
     if(out.status==='missing'&&addDays(out.period,6)>addDays(todayVietnam(),15))out.notes.push('PLANNING_DATA_REQUIRED · 작기 종료 아님');
     if(dryDays>0)out.notes.push('AWD 시범 취수 중단 '+dryDays+'일');
+    // Keep daily values provisional when the existing weekly gate is incomplete.
+    out.daily.forEach(day=>{day.finalWeekStatus=out.status;if(['pre','ended'].includes(day.status))day.plannedM3=0;});
     WEEK_CACHE.set(key,out);return out;
   }
   // A full period is computed only when every active day has data and
@@ -1432,7 +1441,7 @@
     window.dispatchEvent(new CustomEvent("mekong:allocation-updated"));
     renderBalanceAllocation(allocationFiltered,allocationPlan,globalAllocationPlan);
     const heads=`<tr><th>농가 / 구역</th>${Array.from({length:WEEK_COUNT},(_,w)=>`<th class="week">${w+1}주차<small>${dateShort(weekStart(w))}</small></th>`).join('')}</tr>`;
-    $('calendarTable').innerHTML=`<table class="calendar-table"><thead>${heads}</thead><tbody>${filtered.length?filtered.map(({farm,values})=>`<tr data-calendar-farm-id="${escapeHTML(farm.id)}" class="${farm.id===savedFarmId?'recently-saved-row':''}"><td><b>${escapeHTML(farm.name)}</b><span class="cell-note">${escapeHTML(farmZoneLabel(farm))}${!farm.rmu&&farm.legacyRmu?` · 기존 ${escapeHTML(farm.legacyRmu)} · 재배정 필요`:''} · ${escapeHTML(CROPS[farm.crop])}</span></td>${values.map(v=>cellHTML(v,field)).join('')}</tr>${farm.crop==='rice'?irrigationDecisionRow(farm):''}`).join(''):`<tr><td colspan="17" class="empty-state">${farms.length?'이 RMU에 등록된 농가가 없습니다.':'농가를 먼저 등록하세요.'}</td></tr>`}</tbody></table>`;
+    $('calendarTable').innerHTML=`<table class="calendar-table"><thead>${heads}</thead><tbody>${filtered.length?filtered.map(({farm,values})=>`<tr data-calendar-farm-id="${escapeHTML(farm.id)}" class="${farm.id===savedFarmId?'recently-saved-row':''}"><td><b>${escapeHTML(farm.name)}</b><span class="cell-note">${escapeHTML(farmZoneLabel(farm))}${!farm.rmu&&farm.legacyRmu?` · 기존 ${escapeHTML(farm.legacyRmu)} · 재배정 필요`:''} · ${escapeHTML(CROPS[farm.crop])}</span></td>${values.map((v,i)=>cellHTML(v,field).replace('</td>','<button type="button" class="btn btn-secondary btn-small" data-calendar-day-farm="'+escapeHTML(farm.id)+'" data-calendar-day-week="'+i+'">일별</button></td>')).join('')}</tr>${farm.crop==='rice'?irrigationDecisionRow(farm):''}`).join(''):`<tr><td colspan="17" class="empty-state">${farms.length?'이 RMU에 등록된 농가가 없습니다.':'농가를 먼저 등록하세요.'}</td></tr>`}</tbody></table>`;
     let zoneIds=calendarZone==='all'?[...RMU_IDS,...(farms.some(f=>!f.rmu)?[UNASSIGNED_ZONE]:[])]:[calendarZone];
     $('rmuWeekTable').innerHTML=`<table class="calendar-table"><thead>${heads.replace('농가 / 구역','RMU / 7일')}</thead><tbody>${zoneIds.map(zone=>{const label=zone===UNASSIGNED_ZONE?'미배정':zone,zoneFarms=farms.filter(f=>farmInZone(f,zone));return `<tr><td><b>${label}</b><span class="cell-note">${zoneFarms.length}개 농가${zone===UNASSIGNED_ZONE?' · 재배정 필요':''}</span></td>${Array.from({length:WEEK_COUNT},(_,w)=>{
       const items=sums.weeks.filter(x=>farmInZone(x.farm,zone)).map(x=>x.values[w]);if(!items.length)return '<td class="week-cell no-data" title="등록 농가 없음">—</td>';
