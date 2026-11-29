@@ -1,5 +1,7 @@
 name: Protected staging API verification
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       preview_url:
@@ -10,7 +12,7 @@ permissions:
   contents: read
 jobs:
   authenticated-preview:
-    if: github.ref == 'refs/heads/integration/mekong-final'
+    if: (github.event_name == 'pull_request' && github.head_ref == 'integration/mekong-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/mekong-final')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     # Repository owner must create 'staging' environment with required reviewers
@@ -25,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Validate selected URL and protected bypass availability
         env:
-          MEKONG_PREVIEW_URL: ${{ inputs.preview_url }}
+          MEKONG_PREVIEW_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_url || 'https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app/' }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           test -n "$VERCEL_AUTOMATION_BYPASS_SECRET"
@@ -33,7 +35,7 @@ jobs:
       - name: Read-only protected staging API verification
         working-directory: chau-phu-full-program-deployment
         env:
-          MEKONG_PREVIEW_URL: ${{ inputs.preview_url }}
+          MEKONG_PREVIEW_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_url || 'https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app/' }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/preview-api-smoke.cjs
       - name: Save redacted API results
