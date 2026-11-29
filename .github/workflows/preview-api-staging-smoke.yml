@@ -1,5 +1,10 @@
 name: Preview API staging smoke
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'chau-phu-full-program-deployment/scripts/preview-api-smoke.cjs'
+      - '.github/workflows/preview-api-staging-smoke.yml'
   workflow_dispatch:
     inputs:
       preview_url:
@@ -10,6 +15,7 @@ permissions:
   contents: read
 jobs:
   preview-readonly:
+    if: github.event_name != 'pull_request' || github.head_ref == 'integration/mekong-final'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -21,9 +27,13 @@ jobs:
           node-version: '22'
       - name: Verify exact branch SHA and Preview host
         env:
-          MEKONG_PREVIEW_URL: ${{ inputs.preview_url }}
+          MEKONG_PREVIEW_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_url || 'https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app/' }}
         run: |
-          test "$GITHUB_REF" = "refs/heads/integration/mekong-final"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            test "$GITHUB_REF" = "refs/heads/integration/mekong-final"
+          else
+            test "$GITHUB_HEAD_REF" = "integration/mekong-final"
+          fi
           node -e 'const u=new URL(process.env.MEKONG_PREVIEW_URL); if(u.protocol!=="https:"||!u.hostname.endsWith(".vercel.app")||u.pathname!=="/"||u.search||u.hash) process.exit(1)'
       - name: Read-only staging API smoke (fails closed)
         working-directory: chau-phu-full-program-deployment
