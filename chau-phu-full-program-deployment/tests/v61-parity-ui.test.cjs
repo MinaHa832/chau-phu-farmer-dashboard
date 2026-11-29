@@ -7,7 +7,7 @@ test('V61 UI is additive to existing role portal; live cloud mode disables unper
  let box=null;const listeners={};
  const parent={append(el){box=el;}};
  const document={
-   readyState:'complete',head:{append(){}},getElementById(id){return id==='portalBenefitsContent'?parent:id==='v61ParityPanel'?box:null;},
+   readyState:'complete',head:{append(){}},getElementById(id){return ['portalBenefitsContent','portalRequestsContent','portalReportsContent','portalScheduleContent'].includes(id)?parent:id==='v61ParityPanel'?box:null;},
    createElement(tag){return {tagName:tag,innerHTML:'',hidden:false,addEventListener(name,fn){this['on'+name]=fn}};},
    addEventListener(name,fn){listeners[name]=fn;},
  };
