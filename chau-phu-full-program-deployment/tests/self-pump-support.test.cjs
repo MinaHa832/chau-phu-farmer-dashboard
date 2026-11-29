@@ -119,3 +119,8 @@ test('50 demo farms: normal 60% rebate 180k and additional amount due 620k',()=>
  assert.equal(s.farmerSettlements[0].finalPayableVnd,620000);
  assert.equal(s.distributed.reserve,750000);
 });
+
+test('private pumping cost evidence cannot be reused across farms',()=>{
+ const f=fixture();f.selfPumpParticipants[1].privatePumpCostEvidenceIds=['meter-A'];
+ assert.throws(()=>calculateSettlement(f),/DUPLICATE_PRIVATE_COST_EVIDENCE/);
+});
