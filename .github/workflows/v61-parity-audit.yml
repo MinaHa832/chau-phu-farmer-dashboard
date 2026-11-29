@@ -1,8 +1,5 @@
 name: V61 functional parity and protected-core checks
 on:
-  push:
-    branches:
-      - feature/integrate-v61-awd-functional-parity
   pull_request:
     branches:
       - main
