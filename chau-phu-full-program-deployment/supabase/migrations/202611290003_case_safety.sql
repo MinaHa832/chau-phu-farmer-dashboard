@@ -153,6 +153,8 @@ begin
      version=version+1,updated_by=p.user_id,updated_at=recorded_at where case_id=caseid;
   end if;
  elsif action='case.operator.safety.stop' then
+  if s.facility_state->>'status'='ACTUALLY_STOPPED'
+    then raise exception 'ALREADY_STOPPED'; end if;
   if s.salinity_review is null or not (
      s.salinity_review->>'status'='INTAKE_HOLD_RECOMMENDED' or
      s.salinity_review->>'facilityUnsafeVerified'='true')
@@ -170,15 +172,22 @@ begin
     'evidence',left(data->>'evidence',2000),
     'recordedAt',recorded_at,'pumpControlExecutedByPlatform',false);
  elsif action='case.manager.safety.resumeReview' then
+  measured=nullif(data->>'retestSalinity','')::numeric;
+  cutoff=nullif(s.salinity_review->>'policyThreshold','')::numeric;
   if s.facility_state->>'status'<>'ACTUALLY_STOPPED'
     or s.facility_state->>'operatorId'=p.user_id::text
     or data->>'waterRetested'<>'true' or data->>'facilityInspected'<>'true'
+    or measured is null or measured<0 or cutoff is null or measured>cutoff
+    or data->>'retestSalinityUnit' is distinct from s.salinity_review->>'salinityUnit'
+    or nullif(data->>'retestAt','')::timestamptz is null
     or length(trim(coalesce(data->>'retestEvidence','')))<5
     or length(trim(coalesce(data->>'facilityEvidence','')))<5
     then raise exception 'RESUME_VERIFICATION_REQUIRED'; end if;
   new_facility=s.facility_state||jsonb_build_object(
     'resumeStatus','RESUME_REVIEW_READY','resumeReviewedBy',p.user_id,
     'resumeReviewedAt',recorded_at,
+    'retestSalinity',measured,'retestSalinityUnit',data->>'retestSalinityUnit',
+    'retestAt',data->>'retestAt',
     'retestEvidence',left(data->>'retestEvidence',2000),
     'facilityEvidence',left(data->>'facilityEvidence',2000));
  elsif action='case.operator.safety.resume' then
@@ -186,6 +195,8 @@ begin
     or s.facility_state->>'resumeStatus'<>'RESUME_REVIEW_READY'
     or s.facility_state->>'resumeReviewedBy'=p.user_id::text
     or nullif(data->>'actualResumedAt','')::timestamptz is null
+    or (data->>'actualResumedAt')::timestamptz<
+      (s.facility_state->>'resumeReviewedAt')::timestamptz
     or length(trim(coalesce(data->>'reason','')))<5
     or length(trim(coalesce(data->>'evidence','')))<5
     then raise exception 'RESUME_AUTHORIZATION_REQUIRED'; end if;
