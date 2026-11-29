@@ -14,7 +14,7 @@ const parseAt=(x,name)=>{
 const keyOf=r=>[r.seasonId,r.serviceAreaId,r.farmId,r.weekStart,r.approvedPlanVersion].map(x=>safeId(String(x??''),'COMPLIANCE_KEY')).join('|');
 function resolveDeliveryEvidence({operation=null,requests=[]}={}){
  if(operation&&present(operation.actualM3))return {actualM3:safeVolume(operation.actualM3,'ACTUAL_M3'),source:'operation',status:operation.status||null,evidenceIds:operation.deliveryEvidenceIds||[]};
- const verified=Array.isArray(requests)?requests.filter(r=>present(r.deliveredM3)&&Array.isArray(r.deliveryEvidenceIds)&&r.deliveryEvidenceIds.length&&r.measurementBasis!=='estimate'):[];
+ const verified=Array.isArray(requests)?requests.filter(r=>present(r.deliveredM3)&&Array.isArray(r.deliveryEvidenceIds)&&r.deliveryEvidenceIds.length&&['meter','verified_field','verified_alternative'].includes(r.measurementBasis)):[];
  if(verified.length===1)return {actualM3:safeVolume(verified[0].deliveredM3,'REQUEST_M3'),source:'verified_request_fallback',status:verified[0].status||null,evidenceIds:verified[0].deliveryEvidenceIds};
  return {actualM3:null,source:verified.length>1?'ambiguous_requests':'missing',status:null,evidenceIds:[]};
 }
