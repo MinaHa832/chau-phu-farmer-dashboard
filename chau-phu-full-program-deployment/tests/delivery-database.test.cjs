@@ -84,3 +84,24 @@ test('farmer appeal and manager resolution revert O to UNVERIFIED; history stays
  const audits=await db.query("select count(*)::int as n from public.mekong_audit where action like 'delivery.%'");
  assert.ok(audits.rows[0].n>=5);
 });
+
+test('direct authenticated and anonymous table access cannot bypass role-scoped RPC',async()=>{
+ await as('farmer');await db.exec('set role authenticated');
+ await assert.rejects(db.query('select * from public.mekong_delivery_checks'),/permission denied/);
+ await assert.rejects(db.query("update public.mekong_delivery_checks set compliance_status='COMPLIANT'"),/permission denied/);
+ await db.exec('reset role');
+});
+test('published plan revision makes prior O stale without rewriting the original snapshot',async()=>{
+ await as('platform');
+ const previous=(await snapshot('platform')).records[0];
+ const oldVersion=previous.approvedPlanVersion;
+ await db.query('select public.mekong_command($1,$2::jsonb,$3)',[
+  'planning.publish',JSON.stringify({seasonId:'2026-DS',calendarStart:week,climateMode:'csv',
+   plan:{weeks:[{index:1,startDate:week,rows:[{farmId:farm,rmu:'RMU-01',
+    plannedM3:100,requestM3:100,requiredDeliveryM3:100,
+    approvedDeliveryDeadlineAt:'2026-03-07T18:00:00Z',deadlineBasis:'COMPLETION'}]}]}}),1]);
+ const now=(await snapshot('farmer')).records[0];
+ assert.equal(now.approvedPlanVersion,oldVersion);
+ assert.equal(now.complianceStatus,'UNVERIFIED');
+ assert.equal(now.reviewStatus,'REPLAN_REVIEW_REQUIRED');
+});
