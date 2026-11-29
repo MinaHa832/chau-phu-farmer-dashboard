@@ -93,7 +93,10 @@
       '<label>재개 조건<input data-risk-resume-conditions></label></details>':'')+
    (who==='manager'&&c.facilityState?.status==='ACTUALLY_STOPPED'?
       '<label><input data-risk-water-retested type="checkbox">수질 재측정 확인</label>'+
-      '<label><input data-risk-facility-inspected type="checkbox">시설 안전점검 확인</label>':'')+
+      '<label><input data-risk-facility-inspected type="checkbox">시설 안전점검 확인</label>'+
+      '<label>재측정 염도<input data-risk-retest-salinity type="number" min="0" step="any"></label>'+
+      '<label>재측정 단위<input data-risk-retest-unit></label>'+
+      '<label>재측정시각<input data-risk-retest-at type="datetime-local"></label>':'')+
    (who==='farmer'?
     '<label>회신·이의 사유<input data-risk-reason type="text" maxlength="1000" placeholder="확인 내용 또는 이의 사유"></label>':'')+
    '<div class="risk-case-actions">'+formForRole(c,who)+'</div></article>';
@@ -119,6 +122,21 @@
     '<label>측정 출처<input name="measurementSource"></label></details>'+
     '<button class="btn btn-primary" type="submit">공동 사건으로 신고 접수</button></form>';
  }
+ function policyForm(){
+  return '<details><summary>지역·작물·생육단계별 수질 비교기준 등록 (법정기준 자동인증 아님)</summary>'+
+   '<form id="riskPolicyForm"><label>RMU<select name="serviceAreaId">'+
+    Array.from({length:18},(_,i)=>'RMU-'+String(i+1).padStart(2,'0'))
+      .map(r=>'<option value="'+r+'">'+r+'</option>').join('')+'</select></label>'+
+   '<label>작물<select name="crop"><option value="rice">벼</option>'+
+   '<option value="durian">두리안</option><option value="mango">망고</option>'+
+   '<option value="jackfruit">잭프루트</option></select></label>'+
+   '<label>생육단계<input name="growthStage" required placeholder="현장 확정 단계"></label>'+
+   '<label>염도 기준값<input name="salinityThreshold" type="number" required min="0" step="any"></label>'+
+   '<label>단위<input name="salinityUnit" required placeholder="예: ppt"></label>'+
+   '<label>규정·지침 출처<input name="source" required minlength="5"></label>'+
+   '<label>원본 근거·검토 이력<input name="evidence" required minlength="5"></label>'+
+   '<button type="submit" class="btn btn-secondary">버전으로 기준 등록</button></form></details>';
+ }
  function proxyForm(){
   const farms=root.MekongCloud?.snapshot?.farms||[];
   const farmPicker='<label>전화·종이 접수 대상 농가<select name="farmId" required>'+
@@ -141,7 +159,7 @@
       '<p>단일 caseId · 공용 서버기록 · 원 급수요청은 linkedRequestId로만 연결</p>'+
       (demo()?'<p>[가정·시연] 공개 시연계정은 실제 사건 쓰기·승인 불가.</p>':'')+
       (lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+
-      (who==='farmer'?farmerForm():who==='cooperative'?proxyForm():'')+
+      (who==='farmer'?farmerForm():who==='cooperative'?proxyForm():who==='platform'?policyForm():'')+
       (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>');
    }
   }
@@ -214,7 +232,7 @@
      possible.find(w=>w.startDate<=date&&
        new Date(w.startDate+'T00:00:00Z').getTime()+7*86400000>
        new Date(date+'T00:00:00Z').getTime());
-   if(!week)throw Error('대상 농가와 신고일에 대응하는 게시 주차를 확인할 수 없습니다.');
+   if(!week){lastError='대상 농가와 신고일에 대응하는 게시 주차가 없습니다.';render();return;}
    Object.assign(extra,{weekStart:week.startDate,
      expectedPublishedPlanVersion:root.MekongCloud?.snapshot?.planning?._version});
   }
@@ -240,6 +258,10 @@
   if(act==='case.manager.safety.resumeReview')Object.assign(extra,{
     waterRetested:card.querySelector('[data-risk-water-retested]')?.checked===true,
     facilityInspected:card.querySelector('[data-risk-facility-inspected]')?.checked===true,
+    retestSalinity:card.querySelector('[data-risk-retest-salinity]')?.value===''?null:
+      Number(card.querySelector('[data-risk-retest-salinity]')?.value),
+    retestSalinityUnit:card.querySelector('[data-risk-retest-unit]')?.value||null,
+    retestAt:iso(card.querySelector('[data-risk-retest-at]')?.value||''),
     retestEvidence:note,facilityEvidence:note});
   if(act==='case.notice.issue')extra.channel=(root.MekongCloud?.snapshot?.deliveryPreferences||[])
     .find(x=>x.farmId===c.farmId)?.channel||'app';
@@ -248,6 +270,20 @@
   finally{btn.disabled=false;}
  }
  async function onSubmit(event){
+  if(event.target.id==='riskPolicyForm'){
+   event.preventDefault();const form=event.target,button=form.querySelector('[type="submit"]');
+   const f=Object.fromEntries(new FormData(form));
+   const current=(data.riskPolicies||[]).find(row=>row.serviceAreaId===f.serviceAreaId&&
+      row.crop===f.crop&&row.growthStage===f.growthStage);
+   const payload={serviceAreaId:f.serviceAreaId,crop:f.crop,growthStage:f.growthStage,
+    salinityUnit:f.salinityUnit,salinityThreshold:Number(f.salinityThreshold),
+    source:f.source,evidence:f.evidence,demo:false};
+   button.disabled=true;
+   try{data=await api('POST',{action:'case.policy.publish',
+     expectedVersion:current?._version||0,data:payload});loaded=true;lastError='';render();}
+   catch(error){lastError=error.message;render();}
+   finally{button.disabled=false;}return;
+  }
   if(!['riskCaseNewForm','riskCaseProxyForm'].includes(event.target.id))return;
   event.preventDefault();const form=event.target,submit=form.querySelector('[type=submit]');
   const fields=Object.fromEntries(new FormData(form));
