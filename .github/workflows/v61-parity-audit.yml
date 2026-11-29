@@ -77,16 +77,28 @@ jobs:
           cp chau-phu-full-program-deployment/scripts/v61-daily-backfill.cjs /tmp/v61-main-parity/scripts/
           node /tmp/v61-main-parity/scripts/v61-daily-backfill.cjs
           cmp /tmp/v61-main-parity/index.html chau-phu-full-program-deployment/index.html
+          # Final integration intentionally adds audited server RPCs, SQL migrations
+          # and a strictly synthetic operator directory. Existing protected
+          # endpoints, migrations, geography and supply calculators stay byte-identical.
           git diff --exit-code origin/main HEAD -- \
             chau-phu-full-program-deployment/water-flow.js \
             chau-phu-full-program-deployment/weekly-supply.js \
-            chau-phu-full-program-deployment/api \
-            chau-phu-full-program-deployment/supabase/migrations \
-            chau-phu-full-program-deployment/data
+            chau-phu-full-program-deployment/api/shared.js \
+            chau-phu-full-program-deployment/api/session.js \
+            chau-phu-full-program-deployment/api/mrc.js \
+            chau-phu-full-program-deployment/api/history.js \
+            chau-phu-full-program-deployment/api/weather.js \
+            chau-phu-full-program-deployment/api/weather-history.js \
+            chau-phu-full-program-deployment/data/rmu-18-boundaries.geojson \
+            chau-phu-full-program-deployment/data/chau-phu-rmu18-basemap.svg \
+            chau-phu-full-program-deployment/data/chau-phu-admin-reference.jpg \
+            chau-phu-full-program-deployment/supabase/migrations/202611260001_shared_portal.sql \
+            chau-phu-full-program-deployment/supabase/migrations/202611260002_shared_demo.sql \
+            chau-phu-full-program-deployment/supabase/migrations/202611270001_roles_flow_notices.sql
 
   browser:
     needs: parity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install Chromium browser test runner
