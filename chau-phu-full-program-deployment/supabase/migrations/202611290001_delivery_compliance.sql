@@ -125,12 +125,13 @@ begin
      then raise exception 'PLAN_CHANGED'; end if;
    -- Use the full server-published plan, not just operator-submitted deliveries.
    select count(*)::integer,count(*) filter
-     (where coalesce((r->>'requiredDeliveryM3')::numeric,(r->>'plannedM3')::numeric)>0)::integer
+     (where coalesce((duty.value->>'requiredDeliveryM3')::numeric,
+                     (duty.value->>'plannedM3')::numeric)>0)::integer
      into expected_count,obligated_count
-   from public.mekong_settings s
-     cross join lateral jsonb_array_elements(s.payload->'plan'->'weeks') w
-     cross join lateral jsonb_array_elements(w->'rows') r
-   where s.id='planning' and r->>'rmu'=area;
+   from public.mekong_settings setting_record
+     cross join lateral jsonb_array_elements(setting_record.payload->'plan'->'weeks') plan_week(value)
+     cross join lateral jsonb_array_elements(plan_week.value->'rows') duty(value)
+   where setting_record.id='planning' and duty.value->>'rmu'=area;
    if expected_count=0 or obligated_count=0 then raise exception 'DELIVERY_REVIEW_REQUIRED'; end if;
    select count(*)::integer into verified_count from public.mekong_delivery_checks d
     where d.season_id=season and d.service_area_id=area
