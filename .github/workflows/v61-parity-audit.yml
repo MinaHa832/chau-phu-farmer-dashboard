@@ -1,0 +1,41 @@
+name: V61 source audit and baseline tests
+on:
+  push:
+    branches:
+      - feature/integrate-v61-awd-functional-parity
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Inspect original V61 ZIP without changing app sources
+        shell: bash
+        run: |
+          git fetch --depth=1 origin 'refs/heads/소원-화면-구현:refs/remotes/origin/v61-source'
+          git show 'refs/remotes/origin/v61-source:chau-phu-full-program-deployment/mekong-v61-awd-settlement.zip' >/tmp/v61-original.zip
+          python3 - <<'PY'
+          import zipfile,os,re
+          z=zipfile.ZipFile('/tmp/v61-original.zip')
+          files=[i for i in z.infolist() if not i.is_dir()]
+          print('V61 ZIP files:',len(files),'uncompressed:',sum(i.file_size for i in files))
+          for i in files:
+              if re.search(r'(index\.html|v61\.js|role-gateway\.js|settlement-demo\.js|formula-engine\.js|test)',i.filename,re.I):
+                  print('SOURCE',i.filename,i.file_size)
+          for name in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js']:
+              targets=[i for i in files if i.filename.rsplit('/',1)[-1]==name]
+              for item in targets:
+                  s=z.read(item).decode('utf-8-sig',errors='replace')
+                  print('=== BEGIN',name,len(s),'chars ===')
+                  print(s[:15000])
+                  print('=== END',name,'(FIRST 15000 chars) ===')
+          PY
+      - name: Run existing tests
+        working-directory: chau-phu-full-program-deployment
+        run: |
+          npm ci
+          npm test
