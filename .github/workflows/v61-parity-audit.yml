@@ -67,8 +67,10 @@ jobs:
           node --check v61-supervision.js
           node --check v61-formula-registry.js
           node --check v61-parity-ui.js
+          node --check awd-daily-view.js
           cd ..
           git fetch --depth=1 origin main:refs/remotes/origin/main
+          node chau-phu-full-program-deployment/scripts/v61-check-protected.cjs
           # Re-run the exact scoped daily patch against pristine main, then byte-compare.
           mkdir -p /tmp/v61-main-parity/scripts
           git show origin/main:chau-phu-full-program-deployment/index.html > /tmp/v61-main-parity/index.html
@@ -76,8 +78,6 @@ jobs:
           node /tmp/v61-main-parity/scripts/v61-daily-backfill.cjs
           cmp /tmp/v61-main-parity/index.html chau-phu-full-program-deployment/index.html
           git diff --exit-code origin/main HEAD -- \
-            chau-phu-full-program-deployment/role-portals.js \
-            chau-phu-full-program-deployment/shared-portal.js \
             chau-phu-full-program-deployment/water-flow.js \
             chau-phu-full-program-deployment/weekly-supply.js \
             chau-phu-full-program-deployment/api \
