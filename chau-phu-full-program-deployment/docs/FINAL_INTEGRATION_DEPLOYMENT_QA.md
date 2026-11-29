@@ -198,3 +198,9 @@ Vercel **Root Directory**: `chau-phu-full-program-deployment`.
 ### 현재 남은 운영 병합 조건
 
 최신 코드의 CI 및 Preview 재검수, 실제 배포 로그인·다기기 확인, 운영 전체 DB/Auth의 안전한 백업·복원 검증과 운영 migration 적용 준비가 남아 있다. 운영 Free Plan은 프로젝트 자동 백업이 없음을 확인했다. **main 미병합 / 운영 DB 변경 없음**을 유지한다.
+
+### 배포 로그인 추가 확인과 화면 보완
+
+사용자가 Preview 로그인 후 화면이 그대로라고 보고했다. Vercel 기록은 `action=login` POST 400과 **rxusdmhyyguklpwhbdcu.supabase.co/auth/v1/token** 호출을 확인했다. 연결 대상이 운영 DB라는 증거는 없으며 올바른 검증 프로젝트로 요청됐다. 입력 필드는 도구에서 `<redacted>`로 보호되므로 값 비교로 이메일 오입력을 판정할 수 없다. 앞서 이메일 오류로 단정한 판단은 철회했다. 비밀번호·입력 원문은 수집하지 않았다.
+
+화면 하단의 작은 인증 오류가 눈에 띄지 않는 문제를 재현해 `shared-portal.js`의 **표시 부분만** 보완했다. 기존 오류 메시지를 입력칸 위에 두고 강조·초점을 주며, 요청 중 버튼은 ko/vi/en의 ‘계정 확인 중’ 상태를 표시한다. 폼의 기본 제출은 POST로 지정했다. 승인 판정·API transport·snapshot 역할 mapping·command 보호 구간은 원본과 동일하다. 실제 Supabase에 존재하지 않는 QA 식별자의 단일 실패 로그인을 통해 오류가 상단에 표시되고 버튼이 복원됨을 로컬 브라우저에서 확인했다. 이 화면 보완은 올바른 비밀번호의 배포 로그인 성공을 대신하지 않는다.
