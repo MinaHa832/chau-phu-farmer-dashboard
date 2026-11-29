@@ -19,7 +19,7 @@ const visibleCases=()=>state.cases.filter(c=>permitted({farmId:c.farmId,rmu:c.rm
 const selection=(xs,key='id',caption='항목')=>'<select name="'+esc(key)+'" required><option value="">'+esc(caption)+' 선택</option>'+xs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label||x.id)+'</option>').join('')+'</select>';
 const field=(label,name,type='text',required=true,extra='')=>'<label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" '+(required?'required':'')+' '+extra+'></label>';
 const choose=(label,name,values)=>'<label>'+esc(label)+'<select name="'+esc(name)+'">'+values.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select></label>';
-const form=(action,title,inside,submit='기록')=>'<details class="v61-task"><summary>'+esc(title)+'</summary><form data-v61-action="'+esc(action)+'" class="v61-form"><div class="v61-fields">'+inside+'</div><button type="submit" class="btn btn-secondary">'+esc(submit)+'</button></form></details>';
+const form=(action,title,inside,submit='기록')=>'<details class="v61-task"'+(['formula','review','triage'].includes(action)?' open':'')+'><summary>'+esc(title)+'</summary><form data-v61-action="'+esc(action)+'" class="v61-form"><div class="v61-fields">'+inside+'</div><button type="submit" class="btn btn-secondary">'+esc(submit)+'</button></form></details>';
 const caseSelect=()=>selection(visibleCases().map(c=>({id:c.id,label:c.id+' · '+c.farmId+' · '+S.caseStatus(c)})),'caseId','감독 건');
 const farmSelect=()=>selection(scopedFarms().map(f=>({id:f.id,label:(f.name||f.id)+' · '+f.rmu})),'farmId','농가');
 const snapshot=()=>JSON.parse(JSON.stringify(state));
