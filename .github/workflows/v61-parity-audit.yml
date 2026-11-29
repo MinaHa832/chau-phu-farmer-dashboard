@@ -46,7 +46,7 @@ jobs:
           import zipfile
           with zipfile.ZipFile('/tmp/v61-original.zip') as z:
             for item in z.infolist():
-              if '/' not in item.filename and item.filename.endswith(('.js','.cjs')):
+              if '/' not in item.filename and (item.filename.endswith(('.js','.cjs')) or item.filename=='index.html'):
                 with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
           PY
           cd /tmp/v61-source
