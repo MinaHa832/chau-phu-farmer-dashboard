@@ -1,0 +1,40 @@
+name: Preview API staging smoke
+on:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: 'Exact reviewed Vercel Preview URL (HTTPS *.vercel.app)'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  preview-readonly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Verify exact branch SHA and Preview host
+        env:
+          MEKONG_PREVIEW_URL: ${{ inputs.preview_url }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/integration/mekong-final"
+          node -e 'const u=new URL(process.env.MEKONG_PREVIEW_URL); if(u.protocol!=="https:"||!u.hostname.endsWith(".vercel.app")||u.pathname!=="/"||u.search||u.hash) process.exit(1)'
+      - name: Read-only staging API smoke (fails closed)
+        working-directory: chau-phu-full-program-deployment
+        env:
+          MEKONG_PREVIEW_URL: ${{ inputs.preview_url }}
+        run: node scripts/preview-api-smoke.cjs
+      - name: Publish nonsecret API status report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: preview-api-staging-smoke
+          path: chau-phu-full-program-deployment/artifacts/preview-api-smoke.json
+          retention-days: 7
+          if-no-files-found: warn
