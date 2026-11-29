@@ -35,7 +35,13 @@ begin
   and (p.role in ('platform','manager')
    or (p.role in ('cooperative','operator') and p.rmu=s.rmu)
    or (p.role='farmer' and p.farm_id=s.farm_id));
- return jsonb_build_object('safetyRecords',result,'source','SERVER_SCOPED_SAFETY');
+ return jsonb_build_object('safetyRecords',result,
+   'policies',case when p.role='platform' then
+     (select coalesce(jsonb_agg(payload||jsonb_build_object(
+       'policyId',id,'_version',version)),'[]'::jsonb)
+      from public.mekong_settings where id like 'case-risk-policy:%')
+      else '[]'::jsonb end,
+   'source','SERVER_SCOPED_SAFETY');
 end $$;
 
 create function public.mekong_case_safety_command(action text,data jsonb,expected_version integer default 0)
