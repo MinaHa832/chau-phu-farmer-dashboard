@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "kind": "DEMO_SYNTHETIC_OPERATOR_PROFILES",
+  "notice": "All names and illustrated avatars are fictional; no login user identities or contact details.",
+  "profiles": [
+    {
+      "operatorId": "OP-DEMO-RMU-01",
+      "displayName": "Nguyễn Văn An",
+      "photoUrl": "./data/demo-operator-avatars/operator-01.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-01"
+      ],
+      "assignedAssetIds": [
+        "C02",
+        "C20",
+        "RMU-01"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-02",
+      "displayName": "Trần Minh Đức",
+      "photoUrl": "./data/demo-operator-avatars/operator-02.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-02"
+      ],
+      "assignedAssetIds": [
+        "C03",
+        "C21",
+        "G207",
+        "RMU-02"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-03",
+      "displayName": "Lê Quốc Bảo",
+      "photoUrl": "./data/demo-operator-avatars/operator-03.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-03"
+      ],
+      "assignedAssetIds": [
+        "C04",
+        "C22",
+        "P6",
+        "RMU-03"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-04",
+      "displayName": "Phạm Hoàng Long",
+      "photoUrl": "./data/demo-operator-avatars/operator-04.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-04"
+      ],
+      "assignedAssetIds": [
+        "C05",
+        "P5",
+        "RMU-04"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-05",
+      "displayName": "Võ Thanh Tùng",
+      "photoUrl": "./data/demo-operator-avatars/operator-05.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-05"
+      ],
+      "assignedAssetIds": [
+        "C06",
+        "P3",
+        "RMU-05"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-06",
+      "displayName": "Đặng Minh Khôi",
+      "photoUrl": "./data/demo-operator-avatars/operator-06.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-06"
+      ],
+      "assignedAssetIds": [
+        "C07",
+        "RMU-06"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-07",
+      "displayName": "Bùi Văn Hải",
+      "photoUrl": "./data/demo-operator-avatars/operator-07.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-07"
+      ],
+      "assignedAssetIds": [
+        "C08",
+        "RMU-07"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-08",
+      "displayName": "Huỳnh Công Huy",
+      "photoUrl": "./data/demo-operator-avatars/operator-08.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-08"
+      ],
+      "assignedAssetIds": [
+        "C09",
+        "RMU-08"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-09",
+      "displayName": "Đỗ Nhật Nam",
+      "photoUrl": "./data/demo-operator-avatars/operator-09.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-09"
+      ],
+      "assignedAssetIds": [
+        "C10",
+        "P1",
+        "RMU-09"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-10",
+      "displayName": "Phan Trung Kiên",
+      "photoUrl": "./data/demo-operator-avatars/operator-10.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-10"
+      ],
+      "assignedAssetIds": [
+        "C11",
+        "P2",
+        "RMU-10"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-11",
+      "displayName": "Nguyễn Thị Lan",
+      "photoUrl": "./data/demo-operator-avatars/operator-11.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-11"
+      ],
+      "assignedAssetIds": [
+        "C12",
+        "P4",
+        "RMU-11"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-12",
+      "displayName": "Trương Thị Mai",
+      "photoUrl": "./data/demo-operator-avatars/operator-12.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-12"
+      ],
+      "assignedAssetIds": [
+        "C13",
+        "G218",
+        "G219",
+        "RMU-12"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-13",
+      "displayName": "Vũ Thanh Bình",
+      "photoUrl": "./data/demo-operator-avatars/operator-13.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-13"
+      ],
+      "assignedAssetIds": [
+        "C14",
+        "G220",
+        "G221",
+        "RMU-13"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-14",
+      "displayName": "Hồ Văn Phúc",
+      "photoUrl": "./data/demo-operator-avatars/operator-14.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-14"
+      ],
+      "assignedAssetIds": [
+        "C15",
+        "P8",
+        "RMU-14"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-15",
+      "displayName": "Lâm Minh Tài",
+      "photoUrl": "./data/demo-operator-avatars/operator-15.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-15"
+      ],
+      "assignedAssetIds": [
+        "C16",
+        "RMU-15"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-16",
+      "displayName": "Dương Thảo Vy",
+      "photoUrl": "./data/demo-operator-avatars/operator-16.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-16"
+      ],
+      "assignedAssetIds": [
+        "C17",
+        "RMU-16"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-17",
+      "displayName": "Lý Quang Hưng",
+      "photoUrl": "./data/demo-operator-avatars/operator-17.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-17"
+      ],
+      "assignedAssetIds": [
+        "C18",
+        "P7",
+        "RMU-17"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    },
+    {
+      "operatorId": "OP-DEMO-RMU-18",
+      "displayName": "Tạ Ngọc Anh",
+      "photoUrl": "./data/demo-operator-avatars/operator-18.svg",
+      "roleLabel": "펌프·수로·수문 시연 운영 담당",
+      "roleKey": "waterAssetOperator",
+      "assignedRmuIds": [
+        "RMU-18"
+      ],
+      "assignedAssetIds": [
+        "C19",
+        "RMU-18"
+      ],
+      "profileSource": "DEMO_SYNTHETIC",
+      "verificationStatus": "demo",
+      "updatedAt": "2026-11-29T00:00:00Z",
+      "publicFieldsOnly": true
+    }
+  ]
+}
