@@ -13,8 +13,8 @@ async function run(){
   page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-  try{await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:30000});}
-  catch(err){const state=await page.evaluate(()=>({title:document.title,entry:document.getElementById('portalEntry')?.hidden,entryText:document.getElementById('portalEntry')?.innerText?.slice(0,450),cloudGate:document.getElementById('cloudGate')?.hidden,cloudText:document.getElementById('cloudGate')?.innerText?.slice(0,450),role:document.body.dataset.portalRole}));
+  try{await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:15000});}
+  catch(err){const state=await page.evaluate(()=>({title:document.title,entry:document.getElementById('portalEntry')?.hidden,entryText:document.getElementById('portalEntry')?.innerText?.slice(0,450),cloudGate:document.getElementById('cloudGate')?.hidden,cloudText:document.getElementById('cloudGate')?.innerText?.slice(0,450),role:document.body.dataset.portalRole,bodyCloudGate:document.body.dataset.cloudGate,entryStyle:getComputedStyle(document.getElementById('portalEntry')).display,choiceStyle:getComputedStyle(document.querySelector('#portalEntry [data-entry-operators]')).display,choiceRect:document.querySelector('#portalEntry [data-entry-operators]').getBoundingClientRect().toJSON()}));
     console.log('INIT_DIAG',JSON.stringify(state),'PAGEERRORS',JSON.stringify(errors.slice(0,5)));
     throw err;
   }
