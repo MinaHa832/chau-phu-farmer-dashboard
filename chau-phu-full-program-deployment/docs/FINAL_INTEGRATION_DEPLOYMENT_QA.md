@@ -92,3 +92,27 @@ Vercel **Root Directory**: `chau-phu-full-program-deployment`.
 - `V61 functional parity and protected-core checks`는 실제 Chromium AWD/게이트와 주간 일별 정합을 검사한다. 기존 UI 전용 PR의 전면 `api/SQL/data` 무변경 규칙은 기능 확장과 충돌하므로 **main 기존 원본 파일만 byte parity**로 보호해 통합 CI에서 신규 기능 추가를 허용했다.
 - `Water asset operator profiles validation`는 실제 Chromium에서 farmer→지도 클릭, 모바일, 3언어, 사진 fallback을 확인하고 PNG 아티팩트를 저장한다.
 - 각 CI 최종 링크/실패/환경 미검증 상황은 PR 본문에서 검증 종료 후 별도 확정한다. 운영 DB와 main은 변경하지 않는다.
+
+
+## 8. 2026-11-29 실제 서비스 연결 재검수 (새 검증 Gate)
+
+**새 검증을 추가했으므로 예전 모든 Check PASS라는 결과는 현재 PR의 최신 검증 상태를 대신할 수 없다.**
+
+- 원래 기준 HEAD `2346a53f`의 162개 Node/PGlite 테스트, V61·지도 Chromium 및 Vercel 빌드는 성공했다.
+- Vercel 연결을 통해 프로젝트 `mekong3/chau-phu-farmer-dashboard` 조회 시 **403 FORBIDDEN**: 연결 자체는 존재하지만 `mekong3` 팀 범위에 대한 접근 승인이 없다. 가용 도구에서는 팀 접근 승인 링크를 발행하는 기능을 노출하지 않는다. 재설치나 실제 운영 DB 키 제공으로 우회하지 않는다.
+- 실제 외부 GitHub Actions [Preview API smoke #46247099207](https://github.com/MinaHa832/chau-phu-farmer-dashboard/actions/runs/46247099207)의 5개 `GET` 요청은 모두 **HTTP 401**: `/api/session?action=status`, `/api/mrc`, `/api/history`, `/api/weather`, `/api/weather-history`. 이는 배포 보호/인증 상태를 먼저 확인해야 함을 뜻하며 API 내부 장애·정상 동작 어느 쪽도 단정할 수 없다.
+- `.github/workflows/preview-api-staging-smoke.yml`: PR에서 외부 5개 GET을 실제 실행, 비정상 응답 시 **실패로 기록**. 공개 시연 환경으로 운영 서버 자격증명 반입 금지.
+- `.github/workflows/staging-protected-api-smoke.yml`: 운영자 승인된 GitHub `staging` environment의 `VERCEL_AUTOMATION_BYPASS_SECRET`로만 수동 재검증. 해당 시크릿은 Vercel Deployment Protection의 **Protection Bypass for Automation**을 팀 소유자가 공식 설정하여 생성한 후 GitHub `staging` environment secret에 직접 저장한다. 채팅·PR·스크립트에 실제 값을 넣지 않는다. 수동 실행 workflow는 `integration/mekong-final`에만 허용한다. staging environment에 required reviewers 설정이 없으면 실사용 credential을 배치하면 안 된다.
+- `.github/workflows/staging-supabase-readonly.yml`: 별도 독립 Supabase 스테이징의 `STAGING_DATABASE_URL`를 **protected staging environment secret**으로 연결한 뒤 수동 실행. PostgreSQL 읽기 전용 트랜잭션과 세션 설정으로 54 농가/18 RMU, 신규 001/002/003 객체/RPC, RLS 및 직접 쓰기 권한 부재를 검증한다. 이는 SQL을 실제 적용하는 검사가 아니며, 적용/실복구/다중 계정 검사를 대신할 수 없다.
+- `main`의 GitHub branch protection은 OFF, repository Rulesets는 빈 목록으로 확인됐다. Vercel Production Branch와 automatic Git deployment 설정은 Vercel 팀 접근권한이 없으므로 여전히 **UNVERIFIED**. Vercel의 일반 Git 연동은 production branch push를 자동 배포할 수 있으므로 안전 검증 전 main merge 금지.
+
+### 관리자가 직접 해결해야 하는 남은 차단 조건
+
+1. Vercel 팀 소유자가 현재 연결 계정의 **`mekong3` 팀 범위 접근**을 승인한다. 승인 후 프로젝트 Settings의 Git/Production Branch/Deployment Protection과 Preview·Production 환경변수 **이름과 할당 범위만** 재검증하며, 실제 secret 값은 조회·복사하지 않는다.
+2. GitHub **Settings → Environments**에서 protected `staging` 환경과 required reviewers를 구성한다. `VERCEL_AUTOMATION_BYPASS_SECRET` 및 독립 스테이징 전용 `STAGING_DATABASE_URL`을 각각 승인된 관리자만 설정한다. Staging DB를 운영 DB와 동일한 프로젝트/호스트로 설정하지 말아야 한다.
+3. 별도 Supabase staging에서 운영자 승인하에 001→002→003 migration을 적용하고, 적용 전후 기존 데이터 count/스냅샷 및 복구 검증 로그를 남긴다. 위 read-only preflight 실행과 **5개 역할별 실제 Supabase Auth/JWT/RPC 및 다중 기기 결과 공유 테스트**를 진행한다.
+4. 보호된 Preview의 5개 실제 API 조회를 인증된 staging job으로 재실행한다. 200/JSON schema만으로 MRC **관측시각과 센서 freshness**를 자동 인증하지 않는다. 별도로 원자료 관측시각과 출처/Google Sheets 갱신주기를 검증한다.
+5. GitHub branch protection/Rulesets에서 검증된 CI·리뷰를 required로 설정하고, Vercel Production Deploy Checks와 production branch 자동 배포를 확인한다.
+6. 최종 evidence/승인 완료 전에는 PR Draft, 운영 DB, `main` 상태를 변경하지 않는다.
+
+**현재 최종 결론: pre-merge release verification NOT READY (외부 API 401, Vercel team 403, Supabase staging 미연결).**
