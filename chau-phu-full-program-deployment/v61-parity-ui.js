@@ -141,7 +141,7 @@ function render(){
      addon.hidden=false;
      const awdForm=box.querySelector('form[data-v61-action="awd"]')?.closest('details');
      addon.innerHTML='<h3>AWD 운영·변경 이벤트 · 로컬 시연</h3>'+awdHtml();
-     if(awdForm)addon.append(awdForm);
+     if(awdForm){awdForm.open=true;addon.append(awdForm);}
    }
  }
 }
