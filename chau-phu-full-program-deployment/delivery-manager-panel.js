@@ -5,8 +5,8 @@
  const make=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=String(content);return e;};
  async function api(url,method='GET',body=null){
   const r=await fetch(url,{method,credentials:'same-origin',
-    headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  const json=await r.json();if(!r.ok)throw Error(json.code||'SERVER_VALIDATION_FAILED');return json;
+    headers:{'Content-Type':'application/json','X-Mekong-Request':'1'},body:body?JSON.stringify(body):undefined});
+  const json=await r.json();if(!r.ok)throw Error(json.error||json.code||'SERVER_VALIDATION_FAILED');return json;
  }
  function mount(container,{role,seasonId=null,baseUrl='/api/delivery'}={}){
   if(!container||typeof container.append!=='function')throw Error('INVALID_MANAGER_PANEL_CONTAINER');

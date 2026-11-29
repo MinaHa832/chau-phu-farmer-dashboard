@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {PGlite}=require(process.env.MEKONG_PGLITE_MODULE||'@electric-sql/pglite');
 const root=path.resolve(__dirname,'../..');
-async function startServer(port=0){
+async function startServer(port=0,{extended=false}={}){
  const db=new PGlite();const originalFetch=global.fetch;
  const savedEnv={SUPABASE_URL:process.env.SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY:process.env.SUPABASE_PUBLISHABLE_KEY};
  process.env.SUPABASE_URL='https://test-auth.invalid';process.env.SUPABASE_PUBLISHABLE_KEY='test-public-key';
@@ -16,6 +16,8 @@ async function startServer(port=0){
  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/202611260002_shared_demo.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'supabase/demo-seed.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/202611270001_roles_flow_notices.sql'),'utf8'));
+ if(extended)for(const file of ['202611290001_delivery_compliance.sql','202611290002_risk_cases.sql','202611290003_case_safety.sql','202611290004_delivery_gate_read_model.sql'])
+  await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',file),'utf8'));
  const authRequests=[],authPayloads=[],authFailures=[];
  const users={};for(const [i,role] of ['manager','farmer','operator','outside','pending'].entries()){
   const id=`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`;users[role]={id,email:role+'@example.test',email_confirmed_at:'2026-11-26T00:00:00Z'};
@@ -23,6 +25,13 @@ async function startServer(port=0){
   if(role==='manager')await db.query("update public.mekong_profiles set role='platform',approved=true where user_id=$1",[id]);
   if(role==='farmer')await db.query("update public.mekong_profiles set role='farmer',approved=true,farm_id='DEMO-RMU-01-A' where user_id=$1",[id]);
   if(['operator','outside'].includes(role))await db.query("update public.mekong_profiles set role='operator',approved=true,rmu=$2 where user_id=$1",[id,role==='operator'?'RMU-01':'RMU-02']);
+ }
+ if(extended)for(const [i,role] of ['cooperative','independent'].entries()){
+  const id=`00000000-0000-4000-8000-${String(i+101).padStart(12,'0')}`;
+  users[role]={id,email:role+'@example.test',email_confirmed_at:'2026-11-26T00:00:00Z'};
+  await db.query('insert into auth.users(id,email) values($1,$2)',[id,users[role].email]);
+  await db.query('update public.mekong_profiles set role=$1,approved=true,rmu=$2 where user_id=$3',
+   [role==='independent'?'manager':role,role==='cooperative'?'RMU-01':null,id]);
  }
  global.fetch=async(url,options={})=>{
   if(!String(url).startsWith('https://test-auth.invalid'))return originalFetch(url,options);
@@ -58,6 +67,14 @@ async function startServer(port=0){
   try{
    const result=await db.transaction(async tx=>{
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user.id]);
+    await tx.exec('set local role authenticated');
+    if(extended){
+     const rpc=u.pathname.split('/').pop();
+     const reads=['mekong_case_snapshot','mekong_case_safety_snapshot','mekong_delivery_snapshot','mekong_delivery_gate_snapshot'];
+     const writes=['mekong_case_command','mekong_case_safety_command','mekong_delivery_command'];
+     if(reads.includes(rpc))return (await tx.query('select public.'+rpc+'($1) as result',[input.requested_season||null])).rows[0].result;
+     if(writes.includes(rpc))return (await tx.query('select public.'+rpc+'($1,$2::jsonb,$3) as result',[input.action,JSON.stringify(input.data),input.expected_version])).rows[0].result;
+    }
     const sql=u.pathname.endsWith('mekong_snapshot')?'select public.mekong_snapshot() as result':'select public.mekong_command($1,$2::jsonb,$3) as result';
     return (await tx.query(sql,u.pathname.endsWith('mekong_snapshot')?[]:[input.action,JSON.stringify(input.data),input.expected_version])).rows[0].result;
    });return reply(result);
@@ -66,7 +83,7 @@ async function startServer(port=0){
  const server=http.createServer(async(req,res)=>{
   res.status=n=>(res.statusCode=n,res);res.json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
   const u=new URL(req.url,'http://localhost');
-  if(u.pathname==='/api/session'||u.pathname==='/api/shared'){
+  if(['/api/session','/api/shared',...(extended?['/api/cases','/api/delivery','/api/workflow']:[])].includes(u.pathname)){
    let raw='';for await(const chunk of req)raw+=chunk;req.body=raw;
    return require(path.join(root,u.pathname+'.js'))(req,res);
   }
@@ -81,4 +98,4 @@ async function startServer(port=0){
  return {url:'http://127.0.0.1:'+server.address().port,db,users,authRequests,authPayloads,authFailures,async close(){await new Promise(resolve=>server.close(resolve));global.fetch=originalFetch;for(const [k,v]of Object.entries(savedEnv)){if(v===undefined)delete process.env[k];else process.env[k]=v;}await db.close();}};
 }
 module.exports={startServer};
-if(require.main===module)startServer(Number(process.env.PORT)||4173).then(({url})=>console.log('TEST FIXTURE ONLY: '+url));
+if(require.main===module)startServer(Number(process.env.PORT)||4173,{extended:process.env.WORKFLOW_TEST_EXTENDED==='1'}).then(({url})=>console.log('TEST FIXTURE ONLY: '+url));

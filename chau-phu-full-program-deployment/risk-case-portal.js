@@ -4,21 +4,34 @@
  */
 (function(root){
  let data={cases:[],caseNotices:[]},loaded=false,fetching=false,lastError='',lastFetch=0;
+ let identity='',generation=0;
+ const client=()=>root.MekongWorkflowClient;
+ const label=value=>root.MekongI18n?.t(value)||value;
+ function resetIdentity(){
+  const next=client().identity();if(next===identity)return false;
+  identity=next;generation++;data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
+  for(const id of ['riskCaseRequestsPanel','riskCaseFarmerHome','riskCaseManagerReports','riskCaseScheduleOverlay']){
+   const node=document.getElementById(id);if(node){rendered.delete(node);node.replaceChildren();}
+  }
+  return true;
+ }
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const role=()=>root.MekongPortal?.role||'entry';
  const profile=()=>root.MekongCloud?.profile||{};
  const demo=()=>profile()?.demo===true;
  const now=()=>new Date().toISOString();
- function iso(v){return v?new Date(v).toISOString():null;}
+ function iso(v){const date=v?new Date(v):null;return date&&Number.isFinite(date.getTime())?date.toISOString():null;}
  const currentCases=()=>Array.isArray(data.cases)?data.cases:[];
  const noticeFor=id=>(data.caseNotices||[]).filter(n=>n.caseId===id);
+ const rendered=new WeakMap();
+ function content(node,html){if(rendered.get(node)!==html){node.innerHTML=html;rendered.set(node,html);}}
  function section(parent,id){
   if(!parent)return null;
   let el=parent.querySelector('#'+id);
   if(!el){el=document.createElement('section');el.id=id;el.className='card';el.setAttribute('aria-label','급수 위험 신고 처리');parent.append(el);}
   return el;
  }
- function statusText(c){return c.priority+' · '+c.status;}
+ function statusText(c){return label(c.priority)+' · '+label(c.status);}
  const actions={
   cooperative:{RECEIVED:[['case.triage','신고 접수·긴급도 판정']],
     TRIAGED:[['case.feasibility','시설·공급 가능성 검토']],
@@ -56,21 +69,21 @@
     ' · 계획 버전 '+esc(c.previousPlanning.approvedPlanVersion)+'</p>':'';
   const changed=c.planning?'<p><b>게시된 변경 일정:</b> '+esc(c.planning.revisedDeliveryAt||'공급불가·대체조치 검토')+
      ' · 승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>':'';
-  const delivery=c.deliveryReview?'<p>급수이행: <b>'+esc(c.deliveryReview.complianceStatus||'UNVERIFIED')+
-    '</b> · 원인 '+esc(c.deliveryReview.failureCause||'CAUSE_UNVERIFIED')+'</p>':'';
-  const safety=c.safetyReview?'<p>수질/시설 검토: <b>'+esc(c.safetyReview.status||'UNVERIFIED')+
-    '</b> · 실제 가동상태 '+esc(c.facilityState?.status||'중단·재개 실행기록 없음')+'</p>':'';
-  const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(n.channel)+' · '+esc(n.status)+' · '+esc(n.createdAt)+'</p>').join('');
-  const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history">'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
+  const delivery=c.deliveryReview?'<p>급수이행: <b>'+esc(label(c.deliveryReview.complianceStatus||'UNVERIFIED'))+
+    '</b> · 원인 '+esc(label(c.deliveryReview.failureCause||'CAUSE_UNVERIFIED'))+'</p>':'';
+  const safety=c.safetyReview?'<p>수질/시설 검토: <b>'+esc(label(c.safetyReview.status||'UNVERIFIED'))+
+    '</b> · 실제 가동상태 '+esc(label(c.facilityState?.status||'중단·재개 실행기록 없음'))+'</p>':'';
+  const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(label(n.channel==='paper'?'paperChannel':'appChannel'))+' · '+esc(label(({issued:'noticeIssued',delivered:'noticeDelivered',acknowledged:'noticeAcknowledged'})[n.status]||n.status))+' · '+esc(n.createdAt)+'</p>').join('');
+  const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history" data-user-content>'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
   return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
-   '<p><b>'+esc(statusText(c))+'</b> · '+esc(c.caseType)+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
+   '<p><b>'+esc(statusText(c))+'</b> · '+esc(label(c.caseType))+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
    (c.responseDeadline?.overdue?
      '<p role="alert" class="risk-overdue">OVERDUE — 시범 처리목표 경과, 담당자 재확인 필요. 법정 위반 판정 아님.</p>':'')+
    '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
     ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
-   '<p>'+esc(c.description||'')+'</p>'+safety+
-   '<p>운영자 결정: '+esc(c.operatorDecision?.decision||'확인 대기')+
-    ' · 사유 '+esc(c.operatorDecision?.reason||'미등록')+'</p>'+versions+changed+delivery+notices+history+
+   '<p data-user-content>'+esc(c.description||'')+'</p>'+safety+
+   '<p>운영자 결정: '+esc(label(c.operatorDecision?.decision||'확인 대기'))+
+    ' · 사유 <span data-user-content>'+esc(c.operatorDecision?.reason||'미등록')+'</span></p>'+versions+changed+delivery+notices+history+
    (who==='farmer'?'':'<label>처리 사유·확인 증빙<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
    (who==='operator'&&c.status==='FEASIBILITY_REVIEW'?
     '<label>운영안<select data-risk-decision><option value="REDELIVERY">재급수</option><option value="RESCHEDULE">일정 변경</option><option value="CANNOT_SUPPLY">공급 불가</option></select></label>'+
@@ -151,58 +164,53 @@
  }
  function activePage(){return document.body.dataset.portalPage||'';}
  function render(page=activePage()){
-  if(!document.body||role()==='entry')return;
+  if(!document.body)return;
+  const changed=resetIdentity();
+  if(!client().active())return;
+  if(changed)refresh(true);
   const who=role(),parent=document.getElementById('portalRequestsContent');
   const rootPanel=section(parent,'riskCaseRequestsPanel');
   if(rootPanel){
    rootPanel.hidden=page!=='requests';
    if(page==='requests'){
-    rootPanel.innerHTML='<h2>급수 위험 신고·처리함</h2>'+
+    content(rootPanel,'<h2>급수 위험 신고·처리함</h2>'+
       '<p>단일 caseId · 공용 서버기록 · 원 급수요청은 linkedRequestId로만 연결</p>'+
       (demo()?'<p>[가정·시연] 공개 시연계정은 실제 사건 쓰기·승인 불가.</p>':'')+
-      (lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+
+      (lastError?'<p role="alert">'+esc(label(lastError))+'</p>':'')+
       (who==='farmer'?farmerForm():who==='cooperative'?proxyForm():who==='platform'?policyForm():'')+
-      (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>');
+      (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>'));
    }
   }
   if(page==='home'&&who==='farmer'){
    const home=section(document.getElementById('portalHomeContent'),'riskCaseFarmerHome');
-   if(home)home.innerHTML='<h2>내 신고 처리 결과</h2>'+
+   if(home)content(home,'<h2>내 신고 처리 결과</h2>'+
      (loaded?currentCases().slice(0,5).map(c=>'<p><b>'+esc(c.caseId)+'</b> · '+esc(statusText(c))+
-       ' · '+esc(c.operatorDecision?.decision||'운영자 확인 대기')+'</p>').join('')||'<p>신고 없음</p>':'<p>조회 중</p>');
+       ' · '+esc(label(c.operatorDecision?.decision||'운영자 확인 대기'))+'</p>').join('')||'<p>신고 없음</p>':'<p>조회 중</p>'));
   }
   if(page==='reports'&&who==='manager'){
    const reports=section(document.getElementById('portalReportsContent'),'riskCaseManagerReports');
-   if(reports)reports.innerHTML='<h2>급수 불이행·시정 검토</h2>'+
+   if(reports)content(reports,'<h2>급수 불이행·시정 검토</h2>'+
      (loaded?currentCases().filter(c=>['DELIVERY_IN_PROGRESS','DELIVERY_REVIEW','CORRECTIVE_ACTION_REQUIRED','RESOLVED'].includes(c.status))
-       .map(c=>caseCard(c,who)).join('')||'<p>독립 검토 사건 없음</p>':'<p>조회 중</p>');
+       .map(c=>caseCard(c,who)).join('')||'<p>독립 검토 사건 없음</p>':'<p>조회 중</p>'));
   }
-  if(page==='schedule'){
-   const schedule=section(document.getElementById('portalScheduleContent'),'riskCaseScheduleOverlay');
-   if(schedule){
-    const cases=currentCases().filter(c=>c.planning&&c.status!=='RECEIVED');
-    schedule.innerHTML='<h3>승인·게시된 급수 변경(원 물수요·AWD 계산은 유지)</h3>'+
-      (cases.length?cases.map(c=>'<p><b>'+esc(c.caseId)+'</b> · '+esc(c.farmId)+' · 원 일정 '+
-        esc(c.previousPlanning?.originalDeliveryAt||'미등록')+' → 승인 '+esc(c.planning.revisedDeliveryAt||'공급 불가')+
-        ' · 판정 '+esc(c.deliveryReview?.complianceStatus||'UNVERIFIED')+'</p>').join(''):'<p>게시된 변경 없음</p>');
-   }
-  }
+  // The schedule uses /api/workflow → existing case-delivery-bridge, not a second overlay implementation.
  }
  async function api(method='GET',payload=null){
-  const url='/api/cases'+(demo()?'?workspace=demo':'');
-  const response=await fetch(url,{method,credentials:'same-origin',cache:'no-store',
-    headers:{'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});
-  let parsed={};try{parsed=await response.json();}catch{}
-  if(!response.ok)throw Error(parsed.code||'CASE_SERVER_UNAVAILABLE');
-  return parsed;
+  return client().api('/api/cases',method,payload);
  }
  async function refresh(force=false){
-  if(!root.MekongCloud?.enabled||!root.MekongCloud?.approved||fetching)return;
+  resetIdentity();
+  if(!client().active()||fetching)return;
   if(!force&&Date.now()-lastFetch<3500)return;
+  const ownGeneration=generation;
   fetching=true;
-  try{data=await api();loaded=true;lastError='';lastFetch=Date.now();}
-  catch(err){lastError=err.message;}
-  finally{fetching=false;render();}
+  try{
+   const next=await api();if(ownGeneration!==generation)return;
+   const changed=!loaded||lastError||JSON.stringify(data)!==JSON.stringify(next);
+   data=next;loaded=true;lastError='';lastFetch=Date.now();if(changed)render();
+  }
+  catch(err){if(ownGeneration===generation&&err.message!=='SESSION_CHANGED'){lastError=err.message;render();}}
+  finally{if(ownGeneration===generation)fetching=false;}
  }
  async function command(action,c,extra={}){
   const payload={caseId:c.caseId,...extra};
@@ -211,12 +219,16 @@
   const result=await api('POST',{action,
     expectedVersion:safety?(c._safetyVersion??0):(c._version??0),data:payload});
   data=result;loaded=true;lastError='';render();
+  // Case notices use the existing shared notices store. Refresh it immediately,
+  // rather than leaving the notice screen empty until the next background poll.
+  if(action==='case.notice.issue')await root.MekongCloud.refresh({force:true});
   root.dispatchEvent(new CustomEvent('mekong:records-updated'));
   return result;
  }
  async function onClick(event){
   const btn=event.target.closest('[data-risk-action]');if(!btn)return;
   event.preventDefault();
+  if(resetIdentity()||!client().active())return;
   const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
   const card=btn.closest('[data-risk-card]'),note=card.querySelector('[data-risk-reason]')?.value?.trim()||'';
   const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
@@ -312,8 +324,9 @@
  document.addEventListener('submit',onSubmit);
  root.addEventListener('mekong:records-updated',()=>{scheduled();refresh();});
  root.addEventListener('focus',()=>refresh(true));
+ root.addEventListener('mekong:language-changed',()=>render());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
  setInterval(()=>{if(!document.hidden)refresh();},15000);
- root.MekongRiskCasePortal={render,refresh,getSnapshot:()=>data};
+ root.MekongRiskCasePortal={render,refresh,getSnapshot:()=>{resetIdentity();return data;}};
  scheduled();refresh(true);
 })(window);
