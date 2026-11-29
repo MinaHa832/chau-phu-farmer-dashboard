@@ -37,7 +37,7 @@ before(async()=>{
   await db.query('insert into auth.users(id,email) values($1,$2)',[id,name+'@example.test']);
  for(const [name,id] of Object.entries(ids))
   await db.query('update public.mekong_profiles set role=$1,approved=true,rmu=$2,farm_id=$3 where user_id=$4',
-   [name,name==='cooperative'||name==='operator'?'RMU-01':name==='outside'?'RMU-02':null,
+   [name==='outside'?'operator':name,name==='cooperative'||name==='operator'?'RMU-01':name==='outside'?'RMU-02':null,
    name==='farmer'?farm:null,id]);
  await shared('platform','planning.publish',{seasonId:season,calendarStart:week,
   plan:{weeks:[{index:1,startDate:week,rows:[
