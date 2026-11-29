@@ -57,8 +57,11 @@ async function run(){
   console.log('OPS_DIAG',JSON.stringify(operatorDiagnostic),'ERRORS',JSON.stringify(errors.slice(0,5)));
   await page.locator('#portalRequestsContent #v61ParityPanel').waitFor({timeout:10000});
   await page.locator('[data-portal-page="schedule"]:visible').first().click();
-  await page.locator('#v61AwdSchedule details:has(form[data-v61-action="awd"]) > summary').click();
-  await page.locator('#v61AwdSchedule form[data-v61-action="awd"]').waitFor({timeout:10000});
+  const awdDetails=page.locator('#v61AwdSchedule details:has(form[data-v61-action="awd"])');
+  if(!(await awdDetails.evaluate(el=>el.open)))await awdDetails.locator('summary').click();
+  const awdDiag=await awdDetails.evaluate(el=>({open:el.open,hidden:el.hidden,formDisplay:getComputedStyle(el.querySelector('form')).display,rootHidden:document.getElementById('v61AwdSchedule').hidden}));
+  console.log('AWD_FORM_DIAG',JSON.stringify(awdDiag));
+  await page.locator('#v61AwdSchedule form[data-v61-action="awd"]').waitFor({timeout:7000});
   await page.screenshot({path:path.join(output,'operator-schedule-awd.png'),fullPage:true});
   await page.locator('[data-switch-role]').click();
   await page.locator('#portalEntry [data-entry-operators]').click();
