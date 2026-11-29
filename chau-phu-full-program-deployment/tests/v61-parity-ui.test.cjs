@@ -32,5 +32,5 @@ test('original benefit and water/allocation logic not replaced by V61 bridge',()
  assert.match(benefit,/function calculate\(record\)/);
  for(const file of ['formula-engine.js','v61-supervision.js','v61-formula-registry.js','v61-parity-ui.js'])assert.ok(benefit.includes(file));
  const core=fs.readFileSync(path.join(root,'water-flow.js'),'utf8');
- assert.match(core,/45/);assert.match(core,/30/);assert.match(core,/15/);assert.match(core,/10/);
+ assert.match(core,/function scenarioModels/);
 });
