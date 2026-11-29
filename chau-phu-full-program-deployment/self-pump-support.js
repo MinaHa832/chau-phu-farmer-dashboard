@@ -78,7 +78,7 @@ function calculateSelfPumpSupport({B,supportPoolVnd,participants,eligibilityRevi
   if(!Array.isArray(sharedCostEvidenceIds)) throw new Error('INVALID_EVIDENCE_IDS:shared');
   const costIds=new Set(sharedCostEvidenceIds.map(id=>textId(id,'sharedCostEvidenceId')));
   if(costIds.size!==sharedCostEvidenceIds.length) throw new Error('DUPLICATE_EVIDENCE:shared');
-  const farmIds=new Set(),evidenceIds=new Set();
+  const farmIds=new Set(),evidenceIds=new Set(),privateCostIds=new Set();
   const reviewed=participants.map(row=>{
     const id=textId(row?.farmId,'farmId');
     if(farmIds.has(id))throw new Error('DUPLICATE_FARM_ID:'+id);
@@ -92,6 +92,8 @@ function calculateSelfPumpSupport({B,supportPoolVnd,participants,eligibilityRevi
     for (const costEvidenceId of costSpecific) {
       textId(costEvidenceId,'privatePumpCostEvidenceId');
       if(costIds.has(costEvidenceId))throw new Error('DOUBLE_COUNTED_PRIVATE_PUMP_COST:'+costEvidenceId);
+      if(privateCostIds.has(costEvidenceId))throw new Error('DUPLICATE_PRIVATE_COST_EVIDENCE:'+costEvidenceId);
+      privateCostIds.add(costEvidenceId);
     }
     return {...reviewSelfPumpEligibility(row),row};
   });
