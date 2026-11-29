@@ -17,7 +17,7 @@ async function combinedSnapshot(access,season=null){
   auth.upstream('/rest/v1/rpc/mekong_case_safety_snapshot',{method:'POST',token:access,data:{requested_season:season}})
  ]);
  const indexed=new Map((safety?.safetyRecords||[]).map(row=>[row.caseId,row]));
- return {...cases,cases:(cases?.cases||[]).map(row=>({...row,...(indexed.get(row.caseId)||{})}))};
+ return {...cases,riskPolicies:safety?.policies||[],cases:(cases?.cases||[]).map(row=>({...row,...(indexed.get(row.caseId)||{})}))};
 }
 module.exports=async(req,res)=>{
  auth.privateHeaders(res);
