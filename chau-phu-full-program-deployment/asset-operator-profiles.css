@@ -1,0 +1,40 @@
+/* Additive panel only: the existing unified atlas, markers and RMU geometry remain unchanged. */
+#atlasInspection .asset-operator-card{
+ margin-top:18px;padding:14px 14px 16px;border:1px solid #d7e4dc;
+ border-radius:13px;background:#fff;box-shadow:0 2px 14px rgba(20,60,50,.05);
+ color:#193e32;min-width:0;overflow-wrap:anywhere
+}
+#atlasInspection .asset-operator-cardhead{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px}
+#atlasInspection .asset-operator-cardhead h4{margin:0;font-size:16px;font-weight:750;line-height:1.3}
+#atlasInspection [data-asset-profile-close]{min-width:36px;min-height:36px;display:inline-grid;place-items:center;border:1px solid #ccdacf;border-radius:9px;background:#f7fbf8;color:#254d40;font-size:23px;cursor:pointer}
+#atlasInspection [data-asset-profile-close]:focus-visible,
+#atlasInspection [data-resource-id]:focus-visible,
+#atlasInspection [data-asset-profile-request]:focus-visible{outline:3px solid #1b7d69;outline-offset:2px}
+#atlasInspection .asset-operator-demo{display:inline-block;border-radius:6px;padding:4px 8px;background:#fff3df;color:#8b5419;font-size:12px;line-height:1.3;font-weight:700;margin-bottom:11px}
+#atlasInspection .asset-operator-person{display:flex;gap:13px;align-items:center;margin:4px 0 12px}
+#atlasInspection .asset-operator-avatar{display:block;object-fit:cover;flex:0 0 88px;width:88px;height:106px;border:1px solid #d4dfd8;border-radius:12px;background:#eaf0ec}
+#atlasInspection .asset-operator-person strong{font-size:15px;font-weight:800}
+#atlasInspection .asset-operator-person p{font-size:13px;line-height:1.5;margin:4px 0;color:#456b5b}
+#atlasInspection .asset-operator-person small{font-size:12px;color:#526b60}
+#atlasInspection .asset-operator-meta dl{display:grid;gap:6px;margin:0;padding:0}
+#atlasInspection .asset-operator-row{display:grid;grid-template-columns:minmax(90px,34%) minmax(0,1fr);gap:8px;font-size:12px;line-height:1.5;padding-bottom:7px;border-bottom:1px solid #edf2ed}
+#atlasInspection .asset-operator-row dt{color:#527163}
+#atlasInspection .asset-operator-row dd{margin:0;font-weight:600;word-break:break-word}
+#atlasInspection .asset-operator-warning{font-size:12px;line-height:1.55;color:#8a5a25;margin:8px 0;background:#fffaf2;padding:7px 9px;border-radius:6px}
+#atlasInspection .asset-operator-assetlist{margin-top:12px;border-top:1px solid #e3ece4;padding-top:10px}
+#atlasInspection .asset-operator-assetlist h5{font-size:13px;font-weight:750;margin:0 0 7px}
+#atlasInspection .asset-operator-assetlist button{display:block;text-align:left;width:100%;font-size:12px;line-height:1.5;padding:9px 10px;margin:4px 0;border-radius:8px;border:1px solid #d5e3d9;background:#f7fbf8;color:#245d4d;cursor:pointer;min-height:40px}
+#atlasInspection .asset-operator-assetlist button:hover{background:#eaf4ec}
+#atlasInspection .asset-operator-unverified{color:#a96b31;font-size:11px}
+#atlasInspection .asset-operator-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#atlasInspection .asset-operator-actions button{min-height:44px;max-width:100%;font-size:13px;white-space:normal;text-align:center}
+@media(max-width:680px){
+ #atlasInspection .asset-operator-card{padding:12px 10px}
+ #atlasInspection .asset-operator-avatar{flex-basis:76px;width:76px;height:94px}
+ #atlasInspection .asset-operator-person{gap:10px}
+ #atlasInspection .asset-operator-row{grid-template-columns:minmax(82px,37%) minmax(0,1fr)}
+ #atlasInspection .asset-operator-actions button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ #atlasInspection .asset-operator-card *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
