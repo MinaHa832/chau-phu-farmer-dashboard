@@ -23,3 +23,17 @@ body[data-portal-page="algorithm"] #page-calendar{display:flex;flex-direction:co
 .nav-link,.portal-demo-button{text-decoration:none;cursor:pointer}.portal-demo-button{display:block;text-align:center}
 
 body[data-portal-role="cooperative"] .portal-farmer-only,body[data-portal-role="platform"] .portal-farmer-only{display:none!important}
+
+
+/* V6.1 incremental entry and read-only AWD daily detail */
+.portal-role-grid[data-entry-stage="choice"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:780px;margin-inline:auto}
+.portal-role-grid[data-entry-stage="operators"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.portal-role-card[data-entry-operators]{cursor:pointer}
+.portal-awd-daily{margin-top:18px}
+.portal-awd-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.portal-awd-metrics span{display:block;padding:12px;border-radius:8px;background:#eff6f0;font-size:13px;color:#345a4b}
+.portal-awd-metrics b{display:block;margin-top:5px;font-size:17px;color:#153e31}
+.portal-awd-detail-table th,.portal-awd-detail-table td{white-space:nowrap;font-size:12px}
+.portal-awd-detail-table tr.awd-dry-day{background:#fff5e8}
+#portalAwdDaily .table-wrap{overflow-x:auto;max-width:100%}
+@media(max-width:680px){.portal-role-grid[data-entry-stage="choice"],.portal-role-grid[data-entry-stage="operators"],.portal-awd-metrics{grid-template-columns:1fr}.portal-awd-daily{padding:14px}#portalAwdDaily .table-wrap{overflow-x:auto}}
