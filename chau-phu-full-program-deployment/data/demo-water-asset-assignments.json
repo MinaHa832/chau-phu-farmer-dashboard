@@ -1,0 +1,761 @@
+{
+  "schemaVersion": 1,
+  "atlasVersion": "v5-2026-11-10",
+  "kind": "DEMO_WATER_ASSET_ASSIGNMENTS",
+  "locationBasis": "Existing image-referenced/unknown facility locations unchanged",
+  "notice": "Associations are illustration-only, not actual hydraulic service or jurisdiction",
+  "assignments": [
+    {
+      "assetId": "C01",
+      "assetType": "waterway",
+      "assetName": "Hậu River / Sông Hậu",
+      "rmuIds": [],
+      "operatorId": null,
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "NOT_ASSIGNED_EXTERNAL_WATER_BODY",
+      "source": "EXTERNAL_MAINSTEM_UNVERIFIED_OPERATING_AUTHORITY",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C02",
+      "assetType": "waterway",
+      "assetName": "Ba Thê / Cây Dương",
+      "rmuIds": [
+        "RMU-01"
+      ],
+      "operatorId": "OP-DEMO-RMU-01",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C03",
+      "assetType": "waterway",
+      "assetName": "Kênh 1",
+      "rmuIds": [
+        "RMU-02"
+      ],
+      "operatorId": "OP-DEMO-RMU-02",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C04",
+      "assetType": "waterway",
+      "assetName": "Kênh 2",
+      "rmuIds": [
+        "RMU-03"
+      ],
+      "operatorId": "OP-DEMO-RMU-03",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C05",
+      "assetType": "waterway",
+      "assetName": "Kênh 7",
+      "rmuIds": [
+        "RMU-04"
+      ],
+      "operatorId": "OP-DEMO-RMU-04",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C06",
+      "assetType": "waterway",
+      "assetName": "Kênh 8",
+      "rmuIds": [
+        "RMU-05"
+      ],
+      "operatorId": "OP-DEMO-RMU-05",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C07",
+      "assetType": "waterway",
+      "assetName": "Kênh 9",
+      "rmuIds": [
+        "RMU-06"
+      ],
+      "operatorId": "OP-DEMO-RMU-06",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C08",
+      "assetType": "waterway",
+      "assetName": "Kênh 10 ① (이름 중복 후보)",
+      "rmuIds": [
+        "RMU-07"
+      ],
+      "operatorId": "OP-DEMO-RMU-07",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C09",
+      "assetType": "waterway",
+      "assetName": "Kênh 10 ② (이름 중복 후보)",
+      "rmuIds": [
+        "RMU-08"
+      ],
+      "operatorId": "OP-DEMO-RMU-08",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C10",
+      "assetType": "waterway",
+      "assetName": "Kênh 11",
+      "rmuIds": [
+        "RMU-09"
+      ],
+      "operatorId": "OP-DEMO-RMU-09",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C11",
+      "assetType": "waterway",
+      "assetName": "Kênh 12",
+      "rmuIds": [
+        "RMU-10"
+      ],
+      "operatorId": "OP-DEMO-RMU-10",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C12",
+      "assetType": "waterway",
+      "assetName": "Kênh 13",
+      "rmuIds": [
+        "RMU-11"
+      ],
+      "operatorId": "OP-DEMO-RMU-11",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C13",
+      "assetType": "waterway",
+      "assetName": "Kênh 14",
+      "rmuIds": [
+        "RMU-12"
+      ],
+      "operatorId": "OP-DEMO-RMU-12",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C14",
+      "assetType": "waterway",
+      "assetName": "Kênh 15",
+      "rmuIds": [
+        "RMU-13"
+      ],
+      "operatorId": "OP-DEMO-RMU-13",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C15",
+      "assetType": "waterway",
+      "assetName": "Kênh 16",
+      "rmuIds": [
+        "RMU-14"
+      ],
+      "operatorId": "OP-DEMO-RMU-14",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C16",
+      "assetType": "waterway",
+      "assetName": "Kênh 17",
+      "rmuIds": [
+        "RMU-15"
+      ],
+      "operatorId": "OP-DEMO-RMU-15",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C17",
+      "assetType": "waterway",
+      "assetName": "Chủ Mỹ",
+      "rmuIds": [
+        "RMU-16"
+      ],
+      "operatorId": "OP-DEMO-RMU-16",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C18",
+      "assetType": "waterway",
+      "assetName": "Phú Đất",
+      "rmuIds": [
+        "RMU-17"
+      ],
+      "operatorId": "OP-DEMO-RMU-17",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C19",
+      "assetType": "waterway",
+      "assetName": "Quốc gia",
+      "rmuIds": [
+        "RMU-18"
+      ],
+      "operatorId": "OP-DEMO-RMU-18",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C20",
+      "assetType": "waterway",
+      "assetName": "Kênh 6 Trên",
+      "rmuIds": [
+        "RMU-01"
+      ],
+      "operatorId": "OP-DEMO-RMU-01",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C21",
+      "assetType": "waterway",
+      "assetName": "Kênh 8 Trên",
+      "rmuIds": [
+        "RMU-02"
+      ],
+      "operatorId": "OP-DEMO-RMU-02",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "C22",
+      "assetType": "waterway",
+      "assetName": "Mương Bà",
+      "rmuIds": [
+        "RMU-03"
+      ],
+      "operatorId": "OP-DEMO-RMU-03",
+      "geometryStatus": "ILLUSTRATIVE_IMAGE_REGISTERED_NOT_GPS",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P1",
+      "assetType": "pump",
+      "assetName": "Kênh 11 · Kênh 10 Châu Phú",
+      "rmuIds": [
+        "RMU-09"
+      ],
+      "operatorId": "OP-DEMO-RMU-09",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P2",
+      "assetType": "pump",
+      "assetName": "Kênh 12 · Kênh 10 Châu Phú",
+      "rmuIds": [
+        "RMU-10"
+      ],
+      "operatorId": "OP-DEMO-RMU-10",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P3",
+      "assetType": "pump",
+      "assetName": "Trạm Bơm Mương 500 (Kênh 8–9, north of Kênh 10)",
+      "rmuIds": [
+        "RMU-05"
+      ],
+      "operatorId": "OP-DEMO-RMU-05",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P4",
+      "assetType": "pump",
+      "assetName": "Trạm bơm Mương 500 (Kênh 13–14, Bình Phú)",
+      "rmuIds": [
+        "RMU-11"
+      ],
+      "operatorId": "OP-DEMO-RMU-11",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P5",
+      "assetType": "pump",
+      "assetName": "Trạm bơm Kênh 7 · Kênh Quốc gia",
+      "rmuIds": [
+        "RMU-04"
+      ],
+      "operatorId": "OP-DEMO-RMU-04",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P6",
+      "assetType": "pump",
+      "assetName": "Trạm bơm Mương Nước Đục Tây · Kênh 2",
+      "rmuIds": [
+        "RMU-03"
+      ],
+      "operatorId": "OP-DEMO-RMU-03",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P7",
+      "assetType": "pump",
+      "assetName": "Trạm bơm Bình Long (Phú Đất canal section)",
+      "rmuIds": [
+        "RMU-17"
+      ],
+      "operatorId": "OP-DEMO-RMU-17",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "P8",
+      "assetType": "pump",
+      "assetName": "Trạm bơm Mương Năm Then (Tòa An / Kênh 16)",
+      "rmuIds": [
+        "RMU-14"
+      ],
+      "operatorId": "OP-DEMO-RMU-14",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "G207",
+      "assetType": "gate",
+      "assetName": "Cống hở kênh 1 (Bắc Cây Dương)",
+      "rmuIds": [
+        "RMU-02"
+      ],
+      "operatorId": "OP-DEMO-RMU-02",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "G218",
+      "assetType": "gate",
+      "assetName": "Cống ngầm đôi kênh 14 (Nam K10CP)",
+      "rmuIds": [
+        "RMU-12"
+      ],
+      "operatorId": "OP-DEMO-RMU-12",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "G219",
+      "assetType": "gate",
+      "assetName": "Cống ngầm đôi kênh 14 (Bắc Cây Dương)",
+      "rmuIds": [
+        "RMU-12"
+      ],
+      "operatorId": "OP-DEMO-RMU-12",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "G220",
+      "assetType": "gate",
+      "assetName": "Cống hở kênh 15 (Nam K10CP)",
+      "rmuIds": [
+        "RMU-13"
+      ],
+      "operatorId": "OP-DEMO-RMU-13",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "G221",
+      "assetType": "gate",
+      "assetName": "Cống hở kênh 15 (Bắc Cây Dương)",
+      "rmuIds": [
+        "RMU-13"
+      ],
+      "operatorId": "OP-DEMO-RMU-13",
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "D01",
+      "assetType": "case",
+      "assetName": "Kênh Đòn Dong / Đòn Dong 수로",
+      "rmuIds": [],
+      "operatorId": null,
+      "geometryStatus": "UNVERIFIED",
+      "assignmentStatus": "NOT_ASSIGNED_HISTORICAL_REFERENCE",
+      "source": "HISTORICAL_CASE_NOT_OPERATIONAL_ASSET",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-01",
+      "assetType": "rmu",
+      "assetName": "RMU-01",
+      "rmuIds": [
+        "RMU-01"
+      ],
+      "operatorId": "OP-DEMO-RMU-01",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-02",
+      "assetType": "rmu",
+      "assetName": "RMU-02",
+      "rmuIds": [
+        "RMU-02"
+      ],
+      "operatorId": "OP-DEMO-RMU-02",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-03",
+      "assetType": "rmu",
+      "assetName": "RMU-03",
+      "rmuIds": [
+        "RMU-03"
+      ],
+      "operatorId": "OP-DEMO-RMU-03",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-04",
+      "assetType": "rmu",
+      "assetName": "RMU-04",
+      "rmuIds": [
+        "RMU-04"
+      ],
+      "operatorId": "OP-DEMO-RMU-04",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-05",
+      "assetType": "rmu",
+      "assetName": "RMU-05",
+      "rmuIds": [
+        "RMU-05"
+      ],
+      "operatorId": "OP-DEMO-RMU-05",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-06",
+      "assetType": "rmu",
+      "assetName": "RMU-06",
+      "rmuIds": [
+        "RMU-06"
+      ],
+      "operatorId": "OP-DEMO-RMU-06",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-07",
+      "assetType": "rmu",
+      "assetName": "RMU-07",
+      "rmuIds": [
+        "RMU-07"
+      ],
+      "operatorId": "OP-DEMO-RMU-07",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-08",
+      "assetType": "rmu",
+      "assetName": "RMU-08",
+      "rmuIds": [
+        "RMU-08"
+      ],
+      "operatorId": "OP-DEMO-RMU-08",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-09",
+      "assetType": "rmu",
+      "assetName": "RMU-09",
+      "rmuIds": [
+        "RMU-09"
+      ],
+      "operatorId": "OP-DEMO-RMU-09",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-10",
+      "assetType": "rmu",
+      "assetName": "RMU-10",
+      "rmuIds": [
+        "RMU-10"
+      ],
+      "operatorId": "OP-DEMO-RMU-10",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-11",
+      "assetType": "rmu",
+      "assetName": "RMU-11",
+      "rmuIds": [
+        "RMU-11"
+      ],
+      "operatorId": "OP-DEMO-RMU-11",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-12",
+      "assetType": "rmu",
+      "assetName": "RMU-12",
+      "rmuIds": [
+        "RMU-12"
+      ],
+      "operatorId": "OP-DEMO-RMU-12",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-13",
+      "assetType": "rmu",
+      "assetName": "RMU-13",
+      "rmuIds": [
+        "RMU-13"
+      ],
+      "operatorId": "OP-DEMO-RMU-13",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-14",
+      "assetType": "rmu",
+      "assetName": "RMU-14",
+      "rmuIds": [
+        "RMU-14"
+      ],
+      "operatorId": "OP-DEMO-RMU-14",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-15",
+      "assetType": "rmu",
+      "assetName": "RMU-15",
+      "rmuIds": [
+        "RMU-15"
+      ],
+      "operatorId": "OP-DEMO-RMU-15",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-16",
+      "assetType": "rmu",
+      "assetName": "RMU-16",
+      "rmuIds": [
+        "RMU-16"
+      ],
+      "operatorId": "OP-DEMO-RMU-16",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-17",
+      "assetType": "rmu",
+      "assetName": "RMU-17",
+      "rmuIds": [
+        "RMU-17"
+      ],
+      "operatorId": "OP-DEMO-RMU-17",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    },
+    {
+      "assetId": "RMU-18",
+      "assetType": "rmu",
+      "assetName": "RMU-18",
+      "rmuIds": [
+        "RMU-18"
+      ],
+      "operatorId": "OP-DEMO-RMU-18",
+      "geometryStatus": "PHOTO_TRANSCRIBED_ESTIMATE_NOT_SURVEYED",
+      "assignmentStatus": "DEMO_UNVERIFIED",
+      "source": "DEMO_RMU_OP_ASSUMPTION",
+      "verifiedFacilityLocation": false,
+      "operatingResponsibilityVerified": false
+    }
+  ]
+}
