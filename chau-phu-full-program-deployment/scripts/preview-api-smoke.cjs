@@ -28,8 +28,13 @@ async function run(check){
  const url=new URL(check.path,origin);
  let res,json,contentType='';
  try{
+  const headers={accept:'application/json'};
+  // Optional restricted staging CI secret. Never log its value, URL or headers.
+  if(process.env.VERCEL_AUTOMATION_BYPASS_SECRET){
+   headers['x-vercel-protection-bypass']=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  }
   res=await fetch(url,{method:'GET',redirect:'manual',
-   headers:{accept:'application/json'},signal:AbortSignal.timeout(12000)});
+   headers,signal:AbortSignal.timeout(12000)});
   contentType=res.headers.get('content-type')||'';
   if(res.status!==200)return {id:check.id,status:'UNVERIFIED',http:res.status,
    reason:res.status>=300&&res.status<400?'REDIRECT_OR_DEPLOYMENT_PROTECTION':
