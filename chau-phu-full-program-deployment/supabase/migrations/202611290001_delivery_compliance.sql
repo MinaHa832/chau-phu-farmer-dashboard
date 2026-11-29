@@ -222,7 +222,7 @@ begin
       and (plan_data->>'plannedDeliveryM3')::numeric=0
       and (plan_data->>'requiredDeliveryM3')::numeric=0)
       and (jsonb_typeof(data->'deliveryEvidenceIds') is distinct from 'array'
-        or coalesce(jsonb_array_length(data->'deliveryEvidenceIds'),0)<1
+        or (case when jsonb_typeof(data->'deliveryEvidenceIds')='array' then jsonb_array_length(data->'deliveryEvidenceIds') else 0 end)<1
         or data->>'measurementBasis' not in ('meter','verified_field','verified_alternative'))
       then raise exception 'EVIDENCE_REQUIRED'; end if;
    started=(data->>'actualPumpStartedAt')::timestamptz;
@@ -257,7 +257,7 @@ begin
       then raise exception 'OPERATION_CHANGED'; end if;
    if c.operator_record->>'operatorId'=p.user_id::text
       then raise exception 'SELF_REVIEW_FORBIDDEN' using errcode='42501'; end if;
-   if data->>'status' not in
+   if data->>'status' is null or data->>'status' not in
       ('MATCH_CONFIRMED','MISMATCH_CONFIRMED','EVIDENCE_INSUFFICIENT')
       then raise exception 'INVALID_INPUT'; end if;
    if length(trim(coalesce(data->>'evidence','')))<5 then raise exception 'EVIDENCE_REQUIRED'; end if;
@@ -292,7 +292,7 @@ begin
    if c.platform_review is null then raise exception 'PLATFORM_REVIEW_REQUIRED'; end if;
    arrival=data->>'fieldArrivalStatus';
    if arrival not in ('ARRIVED','NOT_ARRIVED','CONTRACT_ALTERNATIVE','UNVERIFIED')
-     or data->>'status' not in ('VERIFIED','REMEASURE_REQUIRED')
+     or data->>'status' is null or data->>'status' not in ('VERIFIED','REMEASURE_REQUIRED')
      then raise exception 'INVALID_INPUT'; end if;
    if length(trim(coalesce(data->>'evidence','')))<5 then raise exception 'EVIDENCE_REQUIRED'; end if;
    required=(plan_data->>'requiredDeliveryM3')::numeric;
