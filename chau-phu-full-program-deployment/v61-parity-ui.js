@@ -56,7 +56,9 @@ function formulaHtml(){
  '<p>산식 실행 스냅샷 '+state.runs.length+'건 (DEMO_SIMULATED · NOT_PAYABLE)</p>';
 }
 function render(){
- const parent=document.getElementById('portalBenefitsContent');
+ const r=role();
+ const targetId=r==='farmer'||r==='cooperative'||r==='operator'?'portalRequestsContent':r==='manager'?'portalReportsContent':'portalBenefitsContent';
+ const parent=document.getElementById(targetId);
  if(!parent)return;
  let box=document.getElementById('v61ParityPanel');
  if(!box){
@@ -64,7 +66,9 @@ function render(){
   parent.append(box);
   box.addEventListener('submit',handleSubmit);
  }
- const r=role();
+ if(box.parentElement!==parent)parent.append(box);
+ const scheduleOps=document.getElementById('v61AwdSchedule');
+ if(scheduleOps)scheduleOps.hidden=r!=='operator'||cloud();
  if(r==='entry'){box.hidden=true;return}
  box.hidden=false;
  if(cloud()){
@@ -72,7 +76,7 @@ function render(){
   return;
  }
  let html='<h2>V61 AWD · 공동펌프 감독 시연</h2><p>원본 V61의 단계별 감독 기능을 기존 역할 화면에 추가했습니다. 모든 신규 기록은 이 브라우저에만 저장되는 가상 시연입니다. 실제 펌프 제어·승인·정산·기기 간 공유는 수행하지 않습니다.</p>'+
- '<p role="status" aria-live="polite">'+esc(notice)+'</p><h3>감독 기록</h3>'+casesHtml()+'<h3>AWD 운영 상태</h3>'+awdHtml();
+ '<p role="status" aria-live="polite">'+esc(notice)+'</p><h3>감독 기록</h3>'+casesHtml();
  const allowedCases=visibleCases().length>0;
  if(r==='farmer'){
   const existing=requests().filter(x=>x.farmId);
@@ -127,8 +131,19 @@ function render(){
      field('C0 입력','C0','number',true,'min="0" step="any"')+field('C1 입력','C1','number',true,'min="0" step="any"'),'스냅샷 생성');
   }
  }
- html+='<h3>산식 · 스냅샷</h3>'+formulaHtml();
+ if(r==='platform'||r==='manager')html+='<h3>산식 · 스냅샷</h3>'+formulaHtml();
  box.innerHTML=html;
+ if(r==='operator'){
+   const schedule=document.getElementById('portalScheduleContent');
+   if(schedule){
+     let addon=document.getElementById('v61AwdSchedule');
+     if(!addon){addon=document.createElement('section');addon.id='v61AwdSchedule';addon.className='card';schedule.append(addon);addon.addEventListener('submit',handleSubmit);}
+     addon.hidden=false;
+     const awdForm=box.querySelector('form[data-v61-action="awd"]')?.closest('details');
+     addon.innerHTML='<h3>AWD 운영·변경 이벤트 · 로컬 시연</h3>'+awdHtml();
+     if(awdForm)addon.append(awdForm);
+   }
+ }
 }
 function handleSubmit(event){
  const formEl=event.target.closest('form[data-v61-action]');if(!formEl)return;
