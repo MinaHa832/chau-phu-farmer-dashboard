@@ -29,14 +29,45 @@ function makeHistoryUrl(days) {
 }
 
 async function getJson(url) {
-  const response = await fetch(url, {
-    headers: { accept: "application/json", "cache-control": "no-cache", "user-agent": "ChauPhuFarmerDashboard/1.0" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(15000),
-  });
-  const body = await response.text();
-  if (!response.ok) throw new Error("Weather provider returned " + response.status);
-  return JSON.parse(body);
+  // Preserve the provider/query and JSON contract. One idempotent retry fits
+  // inside the existing 30s function limit; missing observations remain errors.
+  const deadline = Date.now() + 28000;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let status = null, retryAfterMs = 250;
+    try {
+      const response = await fetch(url, {
+        headers: { accept: "application/json", "cache-control": "no-cache", "user-agent": "ChauPhuFarmerDashboard/1.0" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(Math.min(15000, Math.max(1, deadline - Date.now()))),
+      });
+      const body = await response.text();
+      status = response.status;
+      if (!response.ok) {
+        const retryAfter = response.headers.get("retry-after");
+        if (retryAfter) {
+          const seconds = Number(retryAfter);
+          retryAfterMs = Math.max(250, Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now());
+          if (!Number.isFinite(retryAfterMs)) retryAfterMs = Infinity;
+        }
+        throw new Error("Weather provider returned " + status);
+      }
+      const result = JSON.parse(body);
+      if (attempt) console.info("WEATHER_UPSTREAM_RETRY_RECOVERED", { attempts: 2 });
+      return result;
+    } catch (error) {
+      const transient = status === 429 || status >= 500 ||
+        (status === null && ["TypeError", "TimeoutError", "AbortError"].includes(error.name));
+      if (!attempt && transient && retryAfterMs <= 2000 && Date.now() + retryAfterMs < deadline) {
+        await new Promise(resolve => setTimeout(resolve, retryAfterMs));
+        continue;
+      }
+      // Never log the URL, headers, response body, or raw provider diagnostic.
+      const kind = status === null ? (["TimeoutError", "AbortError"].includes(error.name) ? "TIMEOUT" : "NETWORK_ERROR") :
+        status >= 200 && status < 300 ? "INVALID_JSON" : "HTTP_ERROR";
+      console.warn("WEATHER_UPSTREAM_FAILURE", { kind, httpStatus: status, attempts: attempt + 1 });
+      throw error;
+    }
+  }
 }
 
 module.exports = { makeWeatherUrl, makeHistoryUrl, getJson };

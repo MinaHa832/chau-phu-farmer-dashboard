@@ -1,0 +1,65 @@
+{
+  "environment": "isolated-integration-preview",
+  "origin": "https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app",
+  "deploymentId": "dpl_5fUejjw6z6ZXwGFWU7XAnVyRwoZG",
+  "evidence": "JSON read in authenticated browser; exact HTTP statuses additionally confirmed in Vercel Request Logs UI. This is not an external CI bypass or five-role login test.",
+  "checks": [
+    {
+      "id": "session",
+      "at": "2026-11-29T13:39:30.321Z",
+      "http": 200,
+      "schemaPass": true,
+      "enabled": true,
+      "demoAvailable": true
+    },
+    {
+      "id": "mrc",
+      "at": "2026-11-29T13:40:19.452Z",
+      "http": 200,
+      "schemaPass": true,
+      "stations": 3,
+      "measurementTimeVietnam": "2026-11-29T20:15:00+07:00",
+      "mirrorRetrievedAt": "2026-11-29T22:29:45+09:00",
+      "waterLevelsM": {
+        "ChauDoc": 0.778,
+        "TanChau": 0.847,
+        "VamNao": null
+      },
+      "VamNaoStatus": "NODATA"
+    },
+    {
+      "id": "history",
+      "at": "2026-11-29T13:40:20.568Z",
+      "http": 200,
+      "schemaPass": true,
+      "readings": 4652,
+      "firstMeasurement": "2026-11-04T11:00:00+07:00",
+      "lastMeasurementVietnam": "2026-11-29T20:15:00+07:00"
+    },
+    {
+      "id": "weather",
+      "at": "2026-11-29T13:40:41.564Z",
+      "http": 502,
+      "schemaPass": false,
+      "error": "weather_connection_failed",
+      "requestId": "srqdp-1795959641564-7a3952479056",
+      "functionDurationMs": 110,
+      "totalResponseMs": 588,
+      "region": "iad1",
+      "earlierSameDeploymentHttp200At": "2026-11-29T13:38:43.900Z",
+      "upstreamObserved": "api.open-meteo.com/v1/forecast",
+      "upstreamHttpStatus": "NOT_EXPOSED_IN_LOG_VIEW",
+      "rootCause": "UNRESOLVED"
+    },
+    {
+      "id": "weather-history",
+      "at": "2026-11-29T13:40:42.255Z",
+      "http": 200,
+      "schemaPass": true,
+      "hours": 168,
+      "archiveStart": "2026-11-22",
+      "archiveEnd": "2026-11-28",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  ]
+}

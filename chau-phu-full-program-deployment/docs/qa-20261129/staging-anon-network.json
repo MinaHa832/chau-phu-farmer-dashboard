@@ -1,0 +1,52 @@
+{
+  "projectRef": "rxusdmhyyguklpwhbdcu",
+  "environment": "isolated-staging",
+  "checkedAt": "2026-11-29T13:37:49.800Z",
+  "sourceCommit": "9109064e87195ed52966425d6b8333a241d9015a",
+  "authenticatedUserChecks": "NOT_RUN_NO_USERS_YET",
+  "checks": [
+    {
+      "name": "auth-settings",
+      "httpStatus": 200,
+      "emailEnabled": true,
+      "autoConfirm": false,
+      "pass": true
+    },
+    {
+      "name": "direct-farms",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    },
+    {
+      "name": "shared-snapshot",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    },
+    {
+      "name": "delivery-snapshot",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    },
+    {
+      "name": "gate-snapshot",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    },
+    {
+      "name": "case-snapshot",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    },
+    {
+      "name": "safety-snapshot",
+      "httpStatus": 401,
+      "errorCode": "42501",
+      "pass": true
+    }
+  ]
+}
