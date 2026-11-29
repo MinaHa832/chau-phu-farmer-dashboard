@@ -141,3 +141,46 @@ test('Existing seed unchanged: exactly 54 farms and 18 RMUs',async()=>{
   'select count(*)::int as farms,count(distinct rmu)::int as rmus from public.mekong_farms');
  assert.equal(q.rows[0].farms,54);assert.equal(q.rows[0].rmus,18);
 });
+
+test('A end-to-end: existing operation -> independent stage-2 delivery O -> farmer notice -> case closure',async()=>{
+ const opId=week+'|'+farm;
+ await shared('operator','operation.upsert',{
+   id:opId,farmId:farm,weekStart:week,status:'complete',actualM3:100,
+   plannedM3:100,requestM3:100,note:'meter-confirmed full delivery'},0);
+ async function deliveryCommand(role,action,body,version=0){
+   await as(role);
+   return (await db.query('select public.mekong_delivery_command($1,$2::jsonb,$3) as data',
+    [action,JSON.stringify(body),version])).rows[0].data;
+ }
+ async function deliveryVersion(role){
+   await as(role);
+   const r=(await db.query('select public.mekong_delivery_snapshot() as data')).rows[0].data.records;
+   return r.find(x=>x.farmId===farm&&x.weekStart===week)?._version??0;
+ }
+ await deliveryCommand('operator','delivery.operation.record',{
+   farmId:farm,weekStart:week,
+   actualPumpStartedAt:'2026-12-02T09:00:00Z',
+   actualPumpStoppedAt:'2026-12-02T10:00:00Z',
+   measurementBasis:'meter',deliveryEvidenceIds:['meter-verified-one']},0);
+ await deliveryCommand('platform','delivery.platform.review',{
+   farmId:farm,weekStart:week,status:'MATCH_CONFIRMED',
+   evidence:'pump reading meets approved duty and deadline'
+ },await deliveryVersion('platform'));
+ await deliveryCommand('manager','delivery.manager.review',{
+   farmId:farm,weekStart:week,status:'VERIFIED',fieldArrivalStatus:'ARRIVED',
+   evidence:'independent field arrival verified',
+   materialDisputeStatus:'CLEAR'
+ },await deliveryVersion('manager'));
+ await as('manager');
+ const verdict=(await db.query('select public.mekong_delivery_snapshot() as data')).rows[0].data.records;
+ assert.equal(verdict.find(x=>x.farmId===farm).complianceStatus,'COMPLIANT');
+ await step('operator','case.operation.link','CASE-DELAY',{reason:'linked original pump log'});
+ await step('manager','case.manager.review','CASE-DELAY',{
+   evidence:'independent supply and delivery verification linked'});
+ assert.equal((await current('farmer','CASE-DELAY')).deliveryReview.complianceStatus,'COMPLIANT');
+ await step('manager','case.manager.resolve','CASE-DELAY',{reason:'farmer notified and verified supply'});
+ await step('cooperative','case.cooperative.close','CASE-DELAY',{reason:'final service report recorded'});
+ const final=await current('farmer','CASE-DELAY');
+ assert.equal(final.status,'CLOSED');
+ assert.equal(final.caseId,'CASE-DELAY');
+});
