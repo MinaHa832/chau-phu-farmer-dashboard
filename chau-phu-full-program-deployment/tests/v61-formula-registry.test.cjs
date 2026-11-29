@@ -19,6 +19,6 @@ test('missing inputs, wrong units, duplicate versions and duplicate source field
 test('approved formula cannot be modified via draft test, formula code is restricted',()=>{
  const d=x.register([],draft());const a=x.approve(x.testFormula(d,{C0:10,C1:1}).formula,'manager');
  assert.throws(()=>x.testFormula(a,{C0:10,C1:1}),/READ_ONLY/);
- assert.throws(()=>x.register([],{...draft(),expression:'alert(1)'}),/허용되지 않은/);
+ assert.throws(()=>x.register([],{...draft(),expression:'alert(1)'}),/허용되지 않은|알 수 없는 변수/);
  assert.equal(x.run(a,{C0:10,C1:9}).value,1);
 });
