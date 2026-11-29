@@ -2,6 +2,8 @@
 // Authenticated, same-origin RPC gateway. Synthetic/demo sessions NEVER write live cases.
 const auth=require('../lib/portal-auth');
 const ACTIONS=new Set([
+ 'case.policy.publish','case.manager.safety','case.operator.safety.stop',
+ 'case.manager.safety.resumeReview','case.operator.safety.resume',
  'case.create','case.triage','case.feasibility','case.operator.decide',
  'case.operator.propose','case.platform.publish','case.operation.link',
  'case.manager.review','case.manager.corrective','case.cooperative.recheck',
