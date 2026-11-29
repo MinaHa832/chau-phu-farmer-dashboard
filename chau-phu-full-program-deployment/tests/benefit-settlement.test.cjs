@@ -10,15 +10,17 @@ const fixture=()=>({baselineCosts:costs(400,200,250,100,50),actualCosts:costs(30
  baselineFuelL:20,actualFuelL:15,fuelRate:10,measureBasis:'meter'},
  farmers:[{id:'A',contractVerified:true,contractIrrigationFee:600},{id:'B',contractVerified:true,contractIrrigationFee:400}],
  approvals:{normalDeliveryReviewed:false,cooperativeApproved:false,independentVerified:true}});
-test('C0 C1 B and 60/25/10/5 shares reconcile; provisional cannot pay',()=>{
+test('C0 C1 B and 60/25/10/3/2 shares reconcile; provisional cannot pay',()=>{
  const s=calculateSettlement(fixture());assert.equal(s.C0,1000);assert.equal(s.C1,800);assert.equal(s.B,200);
- assert.deepEqual(s.shares,{farmers:120,cooperative:50,maintenance:20,verification:10});
+ assert.deepEqual(s.shares,{farmers:120,operators:50,platform:20,reserve:6,selfPumpSupport:4});
+ assert.equal(s.distributed.selfPumpSupportHeld,4);
  assert.deepEqual(s.farmers.map(f=>[f.reduction,f.finalPayable]),[[72,528],[48,352]]);
  assert.equal(s.finalized,false);assert.equal(s.payableShares,null);
 });
-test('independent verification, normal delivery and cooperative approval required',()=>{
+test('browser approval flags cannot finalize without server verification and delivery stage 3',()=>{
  const f=fixture();f.approvals.normalDeliveryReviewed=true;f.approvals.cooperativeApproved=true;
- assert.equal(calculateSettlement(f).status,'final');f.demo=true;assert.equal(calculateSettlement(f).status,'provisional');
+ assert.equal(calculateSettlement(f).finalized,false);f.demo=true;assert.equal(calculateSettlement(f).finalized,false);
+ assert.equal(calculateSettlement(f).paymentAuthorization,'SERVER_VERIFICATION_REQUIRED');
 });
 test('missing and duplicate categories, missing costs, unverified contracts rejected',()=>{
  const f=fixture();f.baselineCosts.pop();assert.throws(()=>calculateSettlement(f),/MISSING_COST/);

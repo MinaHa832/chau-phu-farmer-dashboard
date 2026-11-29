@@ -144,7 +144,7 @@ function applyPermissions(r){
  document.querySelectorAll('#benefitForm input,#benefitForm select,#benefitForm textarea,#benefitForm button').forEach(x=>x.disabled=!delivery);
  if(!['farmer','platform','cooperative'].includes(r))document.querySelectorAll('[data-map-farm-action="edit"],#editSelectedFarm').forEach(x=>x.hidden=true);
 }
-function render(page){if(page!==document.body.dataset.workspaceLastPage){lastStatus='';lastError=false;document.body.dataset.workspaceLastPage=page;}if(page==='home')renderHome();if(page==='notices')renderNotices();if(page==='watermodel')renderModel();if(page==='sources')renderSources();if(page==='requests')renderRequestFilters();applyPermissions(role());}
+function render(page){if(page!==document.body.dataset.workspaceLastPage){lastStatus='';lastError=false;document.body.dataset.workspaceLastPage=page;}if(page==='home')renderHome();if(page==='notices')renderNotices();if(page==='watermodel')renderModel();if(page==='sources')renderSources();if(page==='requests')renderRequestFilters();applyPermissions(role());window.MekongRiskCasePortal?.render(page);}
 function refresh(){render(document.body.dataset.portalPage);}
 function printNotice(id){
  const x=noticeItems().find(x=>x.id===id);if(!x)return;
@@ -185,4 +185,28 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='workspaceSimulatedStage'){if(ev.target.value.trim()!=='')observation={...observation,stageM:Number(ev.target.value),observedAt:new Date().toISOString(),simulated:true};renderModel();}if(ev.target.id==='workspaceRequestWeek'){$('benefitOpsWeek').value=ev.target.value;$('benefitOpsWeek').dispatchEvent(new Event('change',{bubbles:true}));}if(ev.target.id==='workspaceModelRmu'){modelRmu=ev.target.value;renderModel();}if(ev.target.id==='workspaceNoticeWeek'){noticeWeek=ev.target.value;renderNotices();}});
 window.MekongWorkspace={normalizeRole,render,refresh,applyPermissions};
+// Load the independent shared risk-case subpanel from an existing script path.
+// This does not add navigation, mutate planning/allocations, or replace team UI.
+if(!document.querySelector('script[data-risk-case-portal]')){
+ const script=document.createElement('script');script.src='./risk-case-portal.js';
+ script.dataset.riskCasePortal='true';script.defer=true;
+ script.onerror=()=>{console.warn('Risk case panel unavailable: risk-case-portal.js');};
+ document.head.append(script);
+}
+// Keep the existing #waterResourceAtlas map, geometry and click handlers.
+// Load additive public synthetic profiles after the pure asset-ID validator.
+if(!document.querySelector('script[data-asset-profile-model]')){
+ const model=document.createElement('script');
+ model.src='./water-asset-profile-model.js';
+ model.dataset.assetProfileModel='true';
+ model.onload=()=>{
+  if(document.querySelector('script[data-asset-profile-panel]'))return;
+  const panel=document.createElement('script');
+  panel.src='./asset-operator-profiles.js';panel.dataset.assetProfilePanel='true';
+  panel.onerror=()=>{console.warn('Demo operator profile panel unavailable');};
+  document.head.append(panel);
+ };
+ model.onerror=()=>{console.warn('Demo operator mapping module unavailable');};
+ document.head.append(model);
+}
 })();

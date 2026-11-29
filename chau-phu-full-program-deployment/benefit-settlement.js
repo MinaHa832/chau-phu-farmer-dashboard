@@ -1,7 +1,8 @@
 'use strict';
 // Standalone settlement engine. No API, database, or allocation-plan side effects.
 // Amounts are integer minor currency units; rates and contract fees use the same unit.
-const SHARES = Object.freeze({farmers:60,cooperative:25,maintenance:10,verification:5});
+const {SHARES,allocatePolicyShares,calculateSelfPumpSupport,buildFarmerSettlements} = require('./self-pump-support');
+const LEGACY_SHARE_KEY_MAP = Object.freeze({cooperative:'operators',maintenance:'platform',verification:'reserve'});
 const COSTS = Object.freeze(['electricity','fuel','labor','maintenance','verification']);
 const DEMO_FORMULA = 'demo-v1';
 const has = x => x !== null && x !== undefined && x !== '';
@@ -86,16 +87,39 @@ function calculateSettlement(input,{formulas={},formulaId=DEMO_FORMULA}={}) {
   const formula=formulaId===DEMO_FORMULA ? ({C0,C1})=>Math.max(0,C0-C1):formulas[formulaId];
   if(typeof formula!=='function')throw new Error('UNKNOWN_FORMULA');
   const B=amount(formula({C0,C1,baseline:{...baseline},actual:{...actual},comparison}), 'B');
-  const shares=allocate(B,SHARES,Object.keys(SHARES));
+  const shares=allocatePolicyShares(B);
   const farmers=farmersFor(shares.farmers,input.farmers);
+  const participants=input.selfPumpParticipants||[];
+  const registeredFarmIds=new Set(input.farmers.map(f=>f.id));
+  for(const row of participants) {
+    if(!registeredFarmIds.has(row?.farmId)) throw new Error('UNKNOWN_SELF_PUMP_FARM:'+row?.farmId);
+    const matched=input.farmers.find(f=>f.id===row.farmId);
+    if(row.sharedServiceBaseFeeVnd!==undefined && row.sharedServiceBaseFeeVnd!==null &&
+       row.sharedServiceBaseFeeVnd!==matched.contractIrrigationFee)
+       throw new Error('CONTRACT_FEE_MISMATCH:'+row.farmId);
+  }
+  const sharedCostEvidenceIds=input.actualCosts.flatMap(item=>item.costEvidenceIds||[]);
+  const support=calculateSelfPumpSupport({B,supportPoolVnd:shares.selfPumpSupport,
+    participants,eligibilityReviewComplete:input.eligibilityReviewComplete===true,sharedCostEvidenceIds});
+  const distributed={farmers:shares.farmers,operators:shares.operators,platform:shares.platform,
+    reserve:shares.reserve+support.releasedToReserveVnd,
+    selfPumpSupport:support.distributedVnd,selfPumpSupportHeld:support.heldVnd};
+  if(sumSafe(Object.values(distributed))!==B) throw new Error('SETTLEMENT_NOT_BALANCED');
+  const normalRebates=Object.fromEntries(farmers.map(f=>[f.farmId,f.reduction+f.unappliedCredit]));
+  const farmerSettlements=buildFarmerSettlements({farmers:input.farmers,normalRebates,
+    supportLines:support.lines,defaultSeasonId:input.seasonId});
   const approvals=input.approvals||{};
-  const approved=approvals.normalDeliveryReviewed===true&&approvals.cooperativeApproved===true
-    &&approvals.independentVerified===true&&input.demo!==true;
-  return {formulaId,C0,C1,B,baseline,actual,comparison,shares,farmers,
-    status:approved?'final':'provisional',finalized:approved,
-    // A provisional result is not a payable award.
-    payableShares:approved?shares:null,
-    payableFarmers:approved?farmers:null,
+  // Only server-side authenticated approval and three-stage delivery verification may
+  // create a payable snapshot. These flags are metadata, NEVER payment authority.
+  const qualityHeld=input.qualityDisputed===true||input.deliveryDisputed===true||
+    input.settlementOnHold===true;
+  const status=qualityHeld?'HELD':support.status==='PENDING_VERIFICATION'?'PENDING_VERIFICATION':
+    support.status==='HELD'?'HELD':'PROVISIONAL';
+  return {formulaId,C0,C1,B,baseline,actual,comparison,shares,distributed,support,farmers,
+    farmerSettlements,legacyShareKeyMap:LEGACY_SHARE_KEY_MAP,approvals:{...approvals},
+    threeStageDeliveryVerification:input.threeStageDeliveryVerification||null,
+    status,finalized:false,payableShares:null,payableFarmers:null,
+    paymentAuthorization:'SERVER_VERIFICATION_REQUIRED',
     unappliedFarmerPool:sumSafe(farmers.map(f=>f.unappliedCredit))};
 }
-module.exports={DEMO_FORMULA,SHARES,COSTS,compareExisting,calculateSettlement};
+module.exports={DEMO_FORMULA,SHARES,LEGACY_SHARE_KEY_MAP,COSTS,compareExisting,calculateSettlement};
