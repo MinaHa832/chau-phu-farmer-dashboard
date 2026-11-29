@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-11-29T15:09:45Z",
+  "commit": "cfe1cc8f51f8d57eb53726c9c90a5e461b867cc5",
+  "method": "Authenticated Vercel browser navigation and JSON schema validation, not external CI",
+  "session": {
+    "enabled": true,
+    "demoAvailable": true,
+    "schemaValid": true
+  },
+  "mrc": {
+    "fetchedAt": "2026-11-29T15:09:43.651Z",
+    "schemaValid": true,
+    "mirrorRetrievedAt": "2026-11-29T23:59:46+09:00",
+    "measurementLocal": "2026-11-29T21:45:00",
+    "timezoneContext": "Vietnam UTC+07:00",
+    "ChauDocM": 1.503,
+    "TanChauM": 1.367,
+    "VamNao": "NODATA",
+    "source": "Existing Google Sheets CSV mirror of MRC telemetry"
+  },
+  "history": {
+    "schemaValid": true,
+    "count": 4664,
+    "start": "2026-11-04T11:00:00+07:00",
+    "end": "2026-11-29T21:45:00"
+  },
+  "weather": {
+    "schemaValid": true,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "currentTime": "2026-11-29T22:00",
+    "temperatureC": 25.4,
+    "rainMm": 0.1,
+    "humidityPercent": 95
+  },
+  "weatherHistory": {
+    "schemaValid": true,
+    "source": "Open-Meteo Historical Weather API",
+    "archiveStart": "2026-11-22",
+    "archiveEnd": "2026-11-28",
+    "hours": 168
+  },
+  "limits": [
+    "HTTP status not separately captured in this JSON-body check",
+    "A successful recheck does not establish permanent recovery or an upstream uptime guarantee",
+    "Water level is not a calibrated RMU discharge measurement"
+  ]
+}
