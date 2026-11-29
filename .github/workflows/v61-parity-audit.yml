@@ -35,6 +35,21 @@ jobs:
               with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
           print('Source ZIP verified: original HTML + 4 JS + 6 test files')
           PY
+      - name: Inspect current AWD daily and calendar seams
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          text=open('chau-phu-full-program-deployment/index.html',encoding='utf-8').read()
+          for name in ('dailyProfile','computeWeek','renderCalendar','renderWeekCell','calendarTable'):
+            patterns=[f'function {name}(',f'function {name} ',f'const {name}=']
+            hit=next((text.find(p) for p in patterns if text.find(p)>=0),-1)
+            print('===CURRENT',name,'offset',hit)
+            if hit>=0:
+              print(text[max(0,hit-300):hit+9500])
+          print('=== global TEST export context')
+          for m in list(re.finditer(r'window\\.__MEKONG_TEST__',text))[-4:]:print(text[m.start()-450:m.start()+1500])
+          PY
       - name: Run unchanged V61 reference tests
         working-directory: /tmp/v61-source
         run: node --test test-*.cjs
