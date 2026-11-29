@@ -57,7 +57,8 @@ async function run(){
   console.log('OPS_DIAG',JSON.stringify(operatorDiagnostic),'ERRORS',JSON.stringify(errors.slice(0,5)));
   await page.locator('#portalRequestsContent #v61ParityPanel').waitFor({timeout:10000});
   await page.locator('[data-portal-page="schedule"]:visible').first().click();
-  await page.locator('#v61AwdSchedule [data-v61-action="awd"]').waitFor();
+  await page.locator('#v61AwdSchedule details:has(form[data-v61-action="awd"]) > summary').click();
+  await page.locator('#v61AwdSchedule form[data-v61-action="awd"]').waitFor({timeout:10000});
   await page.screenshot({path:path.join(output,'operator-schedule-awd.png'),fullPage:true});
   await page.locator('[data-switch-role]').click();
   await page.locator('#portalEntry [data-entry-operators]').click();
@@ -70,7 +71,8 @@ async function run(){
   await page.locator('#portalEntry [data-enter-role="platform"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='platform');
   await page.locator('[data-portal-page="benefits"]:visible').first().click();
-  await page.locator('#portalBenefitsContent [data-v61-action="formula"]').waitFor();
+  await page.locator('#portalBenefitsContent details:has(form[data-v61-action="formula"]) > summary').click();
+  await page.locator('#portalBenefitsContent form[data-v61-action="formula"]').waitFor({timeout:10000});
   await page.screenshot({path:path.join(output,'platform-formula.png')});
   for(const language of ['vi','en','ko']){
    await page.selectOption('#portalAppLanguage',language);
