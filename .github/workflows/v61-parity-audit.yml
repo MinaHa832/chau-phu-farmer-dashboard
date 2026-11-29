@@ -69,8 +69,13 @@ jobs:
           node --check v61-parity-ui.js
           cd ..
           git fetch --depth=1 origin main:refs/remotes/origin/main
+          # Re-run the exact scoped daily patch against pristine main, then byte-compare.
+          mkdir -p /tmp/v61-main-parity/scripts
+          git show origin/main:chau-phu-full-program-deployment/index.html > /tmp/v61-main-parity/index.html
+          cp chau-phu-full-program-deployment/scripts/v61-daily-backfill.cjs /tmp/v61-main-parity/scripts/
+          node /tmp/v61-main-parity/scripts/v61-daily-backfill.cjs
+          cmp /tmp/v61-main-parity/index.html chau-phu-full-program-deployment/index.html
           git diff --exit-code origin/main HEAD -- \
-            chau-phu-full-program-deployment/index.html \
             chau-phu-full-program-deployment/role-portals.js \
             chau-phu-full-program-deployment/shared-portal.js \
             chau-phu-full-program-deployment/water-flow.js \
