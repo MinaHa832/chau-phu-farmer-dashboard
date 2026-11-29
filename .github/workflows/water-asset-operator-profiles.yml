@@ -12,7 +12,7 @@ on:
       - '.github/workflows/water-asset-operator-profiles.yml'
 jobs:
   chromium-qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
