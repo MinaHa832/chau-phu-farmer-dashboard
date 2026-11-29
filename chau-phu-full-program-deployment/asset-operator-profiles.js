@@ -180,6 +180,7 @@
      requestAnimationFrame(()=>refresh(true));
   });
   root.addEventListener('focus',()=>refresh());
+  root.addEventListener('mekong:language-changed',()=>refresh(true));
   refresh(true);load();
  }
  function waitForMap(){
