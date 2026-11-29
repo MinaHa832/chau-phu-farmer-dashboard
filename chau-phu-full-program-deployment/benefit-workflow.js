@@ -616,6 +616,17 @@
     document.querySelectorAll('[data-benefit-zone-select]').forEach((select) => fillSelect(select, RMUS.map((rmu) => ({ value: rmu, label: rmu })), t('selectRmu'), select.value));
     render();
     window.MekongBenefit = {replaceSharedState(next,redraw=true){state={...emptyState(),...next};if(redraw)render();}, render, setRole, deliveryFor, setLanguage(value) { language = ['ko','vi','en'].includes(value) ? value : 'ko'; render(); }, getState: () => JSON.parse(JSON.stringify(state)) };
+    // Load additive V61 demo adapters after the existing benefit engine initializes.
+    // Keep the original benefit comparison and all RMU/water algorithms unchanged.
+    if (!document.querySelector('script[data-v61-parity]')) {
+      for (const file of ['formula-engine.js','v61-supervision.js','v61-formula-registry.js','v61-parity-ui.js']) {
+        const script = document.createElement('script');
+        script.src = './' + file;
+        script.async = false;
+        script.dataset.v61Parity = file;
+        document.body.append(script);
+      }
+    }
     if (!document.querySelector('script[data-platform-view]')) {
       const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = './platform-view.css'; document.head.append(style);
       const script = document.createElement('script'); script.src = './platform-view.js'; script.dataset.platformView = 'true'; document.body.append(script);
