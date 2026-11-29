@@ -70,7 +70,7 @@
         fail('RESTART_EVIDENCE_REQUIRED');
     }
     const state=v.facility==='LIMIT'?'STOP_REVIEW_REQUIRED':valid&&Number(v.salinity)>Number(v.threshold)?'INTAKE_HOLD_ADVISORY':v.state;
-    const safetyReadings=(v.measuredAt||v.salinity!=='')?[...previous,{...clone(v),salinity:Number(v.salinity),threshold:Number(v.threshold),valid}]:previous;
+    const safetyReadings=(v.measuredAt||(v.salinity!==undefined&&v.salinity!==''))?[...previous,{...clone(v),salinity:Number(v.salinity),threshold:Number(v.threshold),valid}]:previous;
     return evolve(c,'SAFETY_REVIEW',{safetyState:state,safetyReadings,settlement:'SETTLEMENT_ON_HOLD'},{...v,valid,advisory:state});
   }
   function review(c,actor){
