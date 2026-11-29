@@ -2,9 +2,6 @@ name: Preview API staging smoke
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'chau-phu-full-program-deployment/scripts/preview-api-smoke.cjs'
-      - '.github/workflows/preview-api-staging-smoke.yml'
   workflow_dispatch:
     inputs:
       preview_url:
