@@ -26,7 +26,7 @@ async function run(){
   assert.equal(count,18,'pilot RMU count');
   const wanted=await page.evaluate(()=>window.__MEKONG_TEST__.farms.find(f=>f.crop==='rice'&&f.awd)?.id||window.__MEKONG_TEST__.farms[0].id);
   await page.selectOption('#portalFarmSelect',String(wanted));
-  await page.locator('[data-portal-page="schedule"]').first().click();
+  await page.locator('[data-portal-page="schedule"]:visible').first().click();
   await page.locator('#portalScheduleWeek').waitFor();
   await page.locator('#portalAwdDaily [data-awd-daily-date]').first().waitFor({timeout:12000});
   assert.equal(await page.locator('#portalAwdDaily [data-awd-daily-date]').count(),7);
@@ -48,27 +48,27 @@ async function run(){
   assert.equal(await page.locator('#portalEntry [data-enter-role]').count(),4);
   await page.locator('#portalEntry [data-enter-role="operator"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='operator');
-  await page.locator('[data-portal-page="requests"]').first().click();
+  await page.locator('[data-portal-page="requests"]:visible').first().click();
   await page.locator('#portalRequestsContent #v61ParityPanel').waitFor();
-  await page.locator('[data-portal-page="schedule"]').first().click();
+  await page.locator('[data-portal-page="schedule"]:visible').first().click();
   await page.locator('#v61AwdSchedule [data-v61-action="awd"]').waitFor();
   await page.screenshot({path:path.join(output,'operator-schedule-awd.png'),fullPage:true});
   await page.locator('[data-switch-role]').click();
   await page.locator('#portalEntry [data-entry-operators]').click();
   await page.locator('#portalEntry [data-enter-role="manager"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='manager');
-  await page.locator('[data-portal-page="reports"]').first().click();
+  await page.locator('[data-portal-page="reports"]:visible').first().click();
   await page.locator('#portalReportsContent #v61ParityPanel').waitFor();
   await page.locator('[data-switch-role]').click();
   await page.locator('#portalEntry [data-entry-operators]').click();
   await page.locator('#portalEntry [data-enter-role="platform"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='platform');
-  await page.locator('[data-portal-page="benefits"]').first().click();
+  await page.locator('[data-portal-page="benefits"]:visible').first().click();
   await page.locator('#portalBenefitsContent [data-v61-action="formula"]').waitFor();
   await page.screenshot({path:path.join(output,'platform-formula.png')});
   for(const language of ['vi','en','ko']){
    await page.selectOption('#portalAppLanguage',language);
-   await page.locator('[data-portal-page="schedule"]').first().click();
+   await page.locator('[data-portal-page="schedule"]:visible').first().click();
    await page.locator('#portalAwdDaily [data-awd-daily-date]').first().waitFor();
    assert.equal(await page.locator('#portalAwdDaily [data-awd-daily-date]').count(),7,'daily row count for '+language);
   }
