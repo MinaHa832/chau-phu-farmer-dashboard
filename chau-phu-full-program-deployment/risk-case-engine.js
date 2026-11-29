@@ -160,5 +160,17 @@ function getCaseCalendarOverlay(plan,cases,complianceByKey={}){
     complianceStatus:complianceByKey[key]?.complianceStatus||'UNVERIFIED'}};
  })}))};
 }
+function evaluateCaseSettlementHold(cases,{seasonId=null,serviceAreaId=null,completeServerInventory=false}={}){
+ if(!Array.isArray(cases)||completeServerInventory!==true)
+  return {status:'UNVERIFIED',materialDisputeOpen:true,holdCaseIds:[],reason:'SERVER_CASE_INVENTORY_REQUIRED'};
+ const scoped=cases.filter(c=>(!seasonId||c.seasonId===seasonId)&&
+  (!serviceAreaId||c.serviceAreaId===serviceAreaId));
+ const blocking=scoped.filter(c=>c.status!=='CLOSED'||
+  c.farmerReply?.status==='DISPUTED'||
+  c.deliveryReview?.complianceStatus==='NON_COMPLIANT');
+ return {status:blocking.length?'PERFORMANCE_HOLD':'NO_OPEN_CASE_HOLD',
+   materialDisputeOpen:blocking.length>0,holdCaseIds:blocking.map(c=>c.caseId),
+   reason:blocking.length?'UNRESOLVED_RISK_OR_DELIVERY_CASE':null};
+}
 module.exports={STATES,TRANSITIONS,evaluateRiskCase,evaluateSupplyFeasibility,evaluateResponseDeadline,
- classifyDeliveryFailure,nextCaseStatus,getCaseCalendarOverlay};
+ classifyDeliveryFailure,nextCaseStatus,getCaseCalendarOverlay,evaluateCaseSettlementHold};
