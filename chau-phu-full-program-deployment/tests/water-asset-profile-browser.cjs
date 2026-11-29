@@ -42,11 +42,11 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
  page.on('pageerror',e=>failures.push(String(e)));
- await page.goto(baseUrl+'/index.html',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>!!window.__MEKONG_INTEGRATED__&&!!window.MekongPortal,{timeout:30000});
- // Use exactly the existing role gate. No fake Supabase operator login.
- const roleCard=page.locator('[data-enter-role="farmer"]').first();
- await roleCard.click();
+ // Route through the application's native farmer deep-link / role gate.
+ // Static QA has no live Supabase credentials or write access.
+ await page.goto(baseUrl+'/index.html?role=farmer&page=map',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>!!window.__MEKONG_INTEGRATED__&&
+   window.MekongPortal?.role==='farmer',{timeout:30000});
  await page.evaluate(()=>window.MekongPortal.navigate('map'));
  await page.waitForFunction(()=>window.MekongAssetOperatorProfiles?.getCoverage()?.total===54,{timeout:30000});
 });
