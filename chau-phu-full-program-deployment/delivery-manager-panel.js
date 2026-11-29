@@ -39,19 +39,24 @@
        ['NOT_ARRIVED','미도달 확인'],['CONTRACT_ALTERNATIVE','계약상 대체 증빙']]){
       const option=make('option',label);option.value=v;arrival.append(option);
      }
+     const dispute=make('select');
+     for(const [v,label] of [['UNVERIFIED','분쟁 확인 대기'],['CLEAR','중대 미해결 분쟁 없음'],
+       ['DISPUTED','급수·수질 분쟁 있음']]){
+      const option=make('option',label);option.value=v;dispute.append(option);
+     }
      const save=make('button','검증 의견 저장');save.type='button';
      save.addEventListener('click',async()=>{
       save.disabled=true;
       try{
        await api(baseUrl,'POST',{action:'delivery.manager.review',expectedVersion:row._version,
         data:{farmId:row.farmId,weekStart:row.weekStart,status:status.value,
-          fieldArrivalStatus:arrival.value,materialDisputeStatus:'UNVERIFIED',
+          fieldArrivalStatus:arrival.value,materialDisputeStatus:dispute.value,
           evidence:evidence.value}});
        await refresh();
       }catch(e){message.textContent='저장 실패: '+e.message;}
       finally{save.disabled=false;}
      });
-     card.append(evidence,status,arrival,save);entries.append(card);
+     card.append(evidence,status,arrival,dispute,save);entries.append(card);
     }
    }catch(e){message.textContent='서버 검증 기록을 불러오지 못했습니다: '+e.message;}
   }
