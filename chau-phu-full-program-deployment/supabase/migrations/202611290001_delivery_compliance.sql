@@ -221,8 +221,8 @@ begin
    if not (plan_data->>'approvedNoDeliveryDuty'='true'
       and (plan_data->>'plannedDeliveryM3')::numeric=0
       and (plan_data->>'requiredDeliveryM3')::numeric=0)
-      and (jsonb_typeof(data->'deliveryEvidenceIds')<>'array'
-        or jsonb_array_length(data->'deliveryEvidenceIds')<1
+      and (jsonb_typeof(data->'deliveryEvidenceIds') is distinct from 'array'
+        or coalesce(jsonb_array_length(data->'deliveryEvidenceIds'),0)<1
         or data->>'measurementBasis' not in ('meter','verified_field','verified_alternative'))
       then raise exception 'EVIDENCE_REQUIRED'; end if;
    started=(data->>'actualPumpStartedAt')::timestamptz;
@@ -274,7 +274,7 @@ begin
       then started else stopped end;
     if checked_at>deadline or (plan_data->>'approvedDeliveryStartAt' is not null
       and started<(plan_data->>'approvedDeliveryStartAt')::timestamptz)
-      or (measured<required and plan_data->>'approvedToleranceSourceVerified' is distinct from 'true')
+      or (measured+case when plan_data->>'approvedToleranceSourceVerified'='true' then coalesce((plan_data->>'approvedVolumeToleranceM3')::numeric,0) else 0 end)<required
       then raise exception 'MATCH_NOT_SUPPORTED'; end if;
    end if;
    platform_record=jsonb_build_object('status',data->>'status','reviewerId',p.user_id,
