@@ -119,6 +119,16 @@
     '<label>측정 출처<input name="measurementSource"></label></details>'+
     '<button class="btn btn-primary" type="submit">공동 사건으로 신고 접수</button></form>';
  }
+ function proxyForm(){
+  const farms=root.MekongCloud?.snapshot?.farms||[];
+  const farmPicker='<label>전화·종이 접수 대상 농가<select name="farmId" required>'+
+    farms.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name||f.id)+' · '+esc(f.rmu)+'</option>').join('')+
+    '</select></label><label>대리 접수 출처<select name="sourceChannel">'+
+    '<option value="phone">전화</option><option value="paper">종이</option></select></label>';
+  return farmerForm().replace('id="riskCaseNewForm"','id="riskCaseProxyForm"')
+    .replace('<h3>물 부족·급수 지연·염수 위험 신고</h3>',
+      '<h3>협동조합 대리 신고 접수 [전화·종이]</h3>'+farmPicker);
+ }
  function activePage(){return document.body.dataset.portalPage||'';}
  function render(page=activePage()){
   if(!document.body||role()==='entry')return;
@@ -131,7 +141,7 @@
       '<p>단일 caseId · 공용 서버기록 · 원 급수요청은 linkedRequestId로만 연결</p>'+
       (demo()?'<p>[가정·시연] 공개 시연계정은 실제 사건 쓰기·승인 불가.</p>':'')+
       (lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+
-      (who==='farmer'?farmerForm():'')+
+      (who==='farmer'?farmerForm():who==='cooperative'?proxyForm():'')+
       (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>');
    }
   }
@@ -203,11 +213,12 @@
   finally{btn.disabled=false;}
  }
  async function onSubmit(event){
-  if(event.target.id!=='riskCaseNewForm')return;
+  if(!['riskCaseNewForm','riskCaseProxyForm'].includes(event.target.id))return;
   event.preventDefault();const form=event.target,submit=form.querySelector('[type=submit]');
   const fields=Object.fromEntries(new FormData(form));
   const payload={
    caseId:'CASE-'+crypto.randomUUID(),caseType:fields.caseType,description:fields.description,
+   ...(event.target.id==='riskCaseProxyForm'?{farmId:fields.farmId,sourceChannel:fields.sourceChannel}:{ }),
    linkedRequestId:fields.linkedRequestId||null,requestedDeliveryAt:iso(fields.requestedDeliveryAt),
    requiredByAt:iso(fields.requiredByAt),
    emergencyFieldCheckRequested:!!fields.emergencyFieldCheckRequested,
