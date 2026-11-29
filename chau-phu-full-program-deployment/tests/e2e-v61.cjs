@@ -9,11 +9,15 @@ async function run(){
  let errors=[],page;
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900}});
-  await context.route('**/api/session?action=status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
+  await context.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
   page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-  await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:30000});
+  try{await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:30000});}
+  catch(err){const state=await page.evaluate(()=>({title:document.title,entry:document.getElementById('portalEntry')?.hidden,entryText:document.getElementById('portalEntry')?.innerText?.slice(0,450),cloudGate:document.getElementById('cloudGate')?.hidden,cloudText:document.getElementById('cloudGate')?.innerText?.slice(0,450),role:document.body.dataset.portalRole}));
+    console.log('INIT_DIAG',JSON.stringify(state),'PAGEERRORS',JSON.stringify(errors.slice(0,5)));
+    throw err;
+  }
   assert.equal(await page.locator('#portalEntry [data-enter-role]').count(),1,'first screen must contain only farmer direct role');
   assert.equal(await page.locator('#portalEntry [data-entry-operators]').count(),1,'first screen must contain operations choice');
   await page.screenshot({path:path.join(output,'entry-two-roles.png')});
@@ -78,7 +82,7 @@ async function run(){
   assert.ok(scroll.client>0&&scroll.scroll>=scroll.client,'mobile details must scroll');
   await page.screenshot({path:path.join(output,'mobile-awd.png'),fullPage:true});
   const cloud=await browser.newContext({viewport:{width:1280,height:800}});
-  await cloud.route('**/api/session?action=status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,demoAvailable:true})}));
+  await cloud.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,demoAvailable:true})}));
   const live=await cloud.newPage();
   await live.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   await live.locator('#cloudGate [data-cloud-stage="operations"]').waitFor({timeout:25000});
