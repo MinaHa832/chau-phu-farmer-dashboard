@@ -27,7 +27,7 @@ before(async()=>{
  for(const [role,id] of Object.entries(ids))await db.query('insert into auth.users(id,email) values($1,$2)',[id,role+'@example.test']);
  for(const [role,id] of Object.entries(ids))await db.query(
  'update public.mekong_profiles set role=$1,approved=true,rmu=$2,farm_id=$3 where user_id=$4',
- [role,role==='operator'||role==='cooperative'?'RMU-01':role==='outside'?'RMU-02':null,
+ [role==='outside'?'operator':role,role==='operator'||role==='cooperative'?'RMU-01':role==='outside'?'RMU-02':null,
  role==='farmer'?farm:null,id]);
  await as('platform');
  await db.query('select public.mekong_command($1,$2::jsonb,$3)',
