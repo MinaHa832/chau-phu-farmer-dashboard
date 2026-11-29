@@ -221,6 +221,8 @@
   }
   function showEntry() {
     if(window.MekongCloud?.enabled){window.MekongCloud.showGate();return;}
+    // Clear only a disabled cloud gate's presentation state; live authentication is untouched.
+    if(window.MekongCloud?.ready){document.body.dataset.cloudGate='false';const gate=$('cloudGate');if(gate)gate.hidden=true;}
     role='entry';page='';entryStage='choice';history.replaceState(null,'',location.pathname);document.body.dataset.portalRole='entry';$('portalEntry').hidden=false;renderEntry();
     requestAnimationFrame(()=>$('portalEntry').querySelector('[data-enter-role]')?.focus());
   }
