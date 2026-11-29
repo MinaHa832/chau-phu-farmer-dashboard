@@ -52,6 +52,6 @@ test('existing renderSchedule uses day detail and calendar has per-farm week lin
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.match(role,/MekongAwdDaily\?\.render\(/);
  assert.match(role,/data-awd-detail-farm/);
- assert.match(role,/data-calendar-day-farm/);
+ assert.match(role,/dataset\.calendarDayFarm/);
  assert.match(html,/data-calendar-day-farm/);
 });
