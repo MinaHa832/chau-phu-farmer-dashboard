@@ -200,6 +200,8 @@
       if(page==='requests'&&role==='farmer')prefillRequest();
     }
     $('breadcrumb').textContent=labelFor(page);renderNavigation();renderContext();applyScope();
+    // Role portal capture handlers stop click propagation: refresh V61 within navigation itself.
+    window.MekongV61Parity?.render?.();
     if(focus&&page!=='algorithm')window.scrollTo({top:0,behavior:'instant'});
     window.MekongI18n.translate();
   }
