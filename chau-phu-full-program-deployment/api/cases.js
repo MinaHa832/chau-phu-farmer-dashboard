@@ -1,6 +1,7 @@
 'use strict';
 // Authenticated, same-origin RPC gateway. Synthetic/demo sessions NEVER write live cases.
 const auth=require('../lib/portal-auth');
+const risk=require('../risk-case-engine');
 const ACTIONS=new Set([
  'case.policy.publish','case.manager.safety','case.operator.safety.stop',
  'case.manager.safety.resumeReview','case.operator.safety.resume',
@@ -17,7 +18,21 @@ async function combinedSnapshot(access,season=null){
   auth.upstream('/rest/v1/rpc/mekong_case_safety_snapshot',{method:'POST',token:access,data:{requested_season:season}})
  ]);
  const indexed=new Map((safety?.safetyRecords||[]).map(row=>[row.caseId,row]));
- return {...cases,riskPolicies:safety?.policies||[],cases:(cases?.cases||[]).map(row=>({...row,...(indexed.get(row.caseId)||{})}))};
+ const combined=(cases?.cases||[]).map(row=>{
+   const result={...row,...(indexed.get(row.caseId)||{})};
+   try {
+     result.responseDeadline=risk.evaluateResponseDeadline({
+       receivedAt:row.receivedAt,requiredByAt:row.requiredByAt,caseType:row.caseType,
+       serviceTargets:row.assessment?.serviceTargets||null,
+       acknowledgedAt:row.assessment?.at,
+       fieldCheckStartedAt:row.feasibility?.reviewedAt,
+       operatorDecidedAt:row.operatorDecision?.decidedAt
+     });
+   }catch(error){result.responseDeadline={overdue:false,requiresReconfirmation:false,
+      reason:'DEADLINE_UNVERIFIED'};}
+   return result;
+ });
+ return {...cases,riskPolicies:safety?.policies||[],cases:combined};
 }
 module.exports=async(req,res)=>{
  auth.privateHeaders(res);
