@@ -86,14 +86,14 @@ function render(){
   if(allowedCases)html+=form('delivery','실제 인도 사실 확인 또는 이의',caseSelect()+
     choose('회신','result',[['DELIVERED','인도 확인'],['NOT_DELIVERED','미도달'],['QUALITY_DISPUTED','수질 이의']]),'회신 기록');
  }
- if(r==='cooperative'&&allowedCases){
+ if(r==='cooperative'){
   html+=form('triage','P0/P1/P2 접수·처리기한 확인',caseSelect()+
     choose('긴급도','priority',[['P0','P0 안전·시설'],['P1','P1 긴급'],['P2','P2 일반']])+
     field('담당 연락 시각','contactAt','datetime-local',false)+field('현장 착수 시각','fieldAt','datetime-local',false)+
     field('운영 결정 시각','decisionAt','datetime-local',false)+field('처리 참고','note','text',false),'접수 검토');
  }
  if(r==='operator'){
-  if(allowedCases){
+  // Keep the workflow discoverable even before any linked request is available.
    html+=form('plan','펌프 · 공급 운영계획 이력',caseSelect()+field('펌프 ID','pump')+
       field('승인 시작','start','datetime-local')+field('승인 종료','end','datetime-local')+field('계획 변경 사유','reason'),'계획 기록');
    html+=form('pump','가동·중단·재개 기록 (실제 제어 없음)',caseSelect()+field('펌프 ID','pump')+
@@ -105,7 +105,6 @@ function render(){
       field('측정 출처','source','text',false)+choose('현장 측정 확인','verified',[['NO','미확인'],['YES','시연상 확인']])+
       choose('시설상태','facility',[['UNKNOWN','미확인'],['OK','확인됨'],['LIMIT','운전 제한']])+
       choose('안전 검토','state',[['CAUTION','주의'],['ACTUALLY_STOPPED','중단 기록 확인'],['RESTART_REVIEW','재개 검토'],['RESTART_APPROVED','재개 검토 승인']]),'안전 검토 저장');
-  }
   html+=form('awd','AWD 운영 이벤트',farmSelect()+field('작기 ID','seasonId')+
     field('계획 시작','plannedStart','date')+field('계획 종료','plannedEnd','date')+
     field('조치 사유','trigger')+field('측정·근거','measurement','text',false)+
@@ -113,7 +112,7 @@ function render(){
     choose('상태','status',[['AWD_PLANNED_DEMO','계획'],['AWD_OPERATOR_CONFIRMED','운영 확인'],['AWD_REVISED','변경']]),'AWD 이벤트 저장');
  }
  if(r==='manager'){
-  if(allowedCases)html+=form('review','독립 운영 이행 검토',caseSelect()+field('검토자','reviewer','text',true,'value="independent-reviewer"'),'검토 기록');
+  html+=form('review','독립 운영 이행 검토',caseSelect()+field('검토자','reviewer','text',true,'value="independent-reviewer"'),'검토 기록');
   if(state.formulas.some(f=>f.status==='TESTED'))html+=form('approve','산식 버전 독립 검토',selection(state.formulas.filter(f=>f.status==='TESTED').map(f=>({id:f.id,label:f.name+' v'+f.version})),'formulaId','산식')+
     field('독립 검토자','reviewer','text',true,'value="independent-reviewer"'),'시연상 승인');
  }
