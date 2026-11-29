@@ -74,8 +74,10 @@ async function run(){
   await page.locator('#portalEntry [data-enter-role="platform"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='platform');
   await page.locator('[data-portal-page="benefits"]:visible').first().click();
-  await page.locator('#portalBenefitsContent details:has(form[data-v61-action="formula"]) > summary').click();
-  await page.locator('#portalBenefitsContent form[data-v61-action="formula"]').waitFor({timeout:10000});
+  const formulaDetails=page.locator('#portalBenefitsContent details:has(form[data-v61-action="formula"])');
+  if(!(await formulaDetails.evaluate(el=>el.open)))await formulaDetails.locator('summary').click();
+  console.log('FORMULA_DIAG',JSON.stringify(await formulaDetails.evaluate(el=>({open:el.open,display:getComputedStyle(el.querySelector('form')).display}))));
+  await page.locator('#portalBenefitsContent form[data-v61-action="formula"]').waitFor({timeout:7000});
   await page.screenshot({path:path.join(output,'platform-formula.png')});
   for(const language of ['vi','en','ko']){
    await page.selectOption('#portalAppLanguage',language);
