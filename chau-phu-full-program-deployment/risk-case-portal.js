@@ -64,6 +64,8 @@
   const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history">'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
   return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
    '<p><b>'+esc(statusText(c))+'</b> · '+esc(c.caseType)+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
+   (c.responseDeadline?.overdue?
+     '<p role="alert" class="risk-overdue">OVERDUE — 시범 처리목표 경과, 담당자 재확인 필요. 법정 위반 판정 아님.</p>':'')+
    '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
     ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
    '<p>'+esc(c.description||'')+'</p>'+safety+
