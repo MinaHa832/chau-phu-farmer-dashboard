@@ -193,4 +193,20 @@ if(!document.querySelector('script[data-risk-case-portal]')){
  script.onerror=()=>{console.warn('Risk case panel unavailable: risk-case-portal.js');};
  document.head.append(script);
 }
+// Keep the existing #waterResourceAtlas map, geometry and click handlers.
+// Load additive public synthetic profiles after the pure asset-ID validator.
+if(!document.querySelector('script[data-asset-profile-model]')){
+ const model=document.createElement('script');
+ model.src='./water-asset-profile-model.js';
+ model.dataset.assetProfileModel='true';
+ model.onload=()=>{
+  if(document.querySelector('script[data-asset-profile-panel]'))return;
+  const panel=document.createElement('script');
+  panel.src='./asset-operator-profiles.js';panel.dataset.assetProfilePanel='true';
+  panel.onerror=()=>{console.warn('Demo operator profile panel unavailable');};
+  document.head.append(panel);
+ };
+ model.onerror=()=>{console.warn('Demo operator mapping module unavailable');};
+ document.head.append(model);
+}
 })();
