@@ -186,7 +186,10 @@
  }
  async function command(action,c,extra={}){
   const payload={caseId:c.caseId,...extra};
-  const result=await api('POST',{action,expectedVersion:c._version??0,data:payload});
+  const safety=['case.manager.safety','case.operator.safety.stop',
+    'case.manager.safety.resumeReview','case.operator.safety.resume'].includes(action);
+  const result=await api('POST',{action,
+    expectedVersion:safety?(c._safetyVersion??0):(c._version??0),data:payload});
   data=result;loaded=true;lastError='';render();
   root.dispatchEvent(new CustomEvent('mekong:records-updated'));
   return result;
@@ -197,15 +200,47 @@
   const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
   const card=btn.closest('[data-risk-card]'),note=card.querySelector('[data-risk-reason]')?.value?.trim()||'';
   const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
-  if(act==='case.triage')extra.approvedDelayConfirmed=c.caseType==='DELIVERY_DELAY';
+  if(act==='case.triage')extra.approvedDelayConfirmed=false; // Reporter statement is not proof of lateness.
   if(act==='case.feasibility')Object.assign(extra,{connectionStatus:'UNVERIFIED',facilityStatus:'UNVERIFIED',qualityStatus:'UNVERIFIED'});
   if(act==='case.operator.decide')Object.assign(extra,{decision:card.querySelector('[data-risk-decision]').value,
     proposedDeliveryAt:iso(card.querySelector('[data-risk-time]').value)});
-  if(act==='case.operator.propose')Object.assign(extra,{weekStart:c.requestedDeliveryAt?.slice(0,10)||
-    root.MekongCloud?.snapshot?.planning?.plan?.weeks?.[0]?.startDate,
-    expectedPublishedPlanVersion:root.MekongCloud?.snapshot?.planning?._version});
+  if(act==='case.operator.propose'){
+   const weeks=root.MekongCloud?.snapshot?.planning?.plan?.weeks||[];
+   const requests=root.MekongBenefit?.getState()?.requests||[];
+   const linked=requests.find(x=>x.id===c.linkedRequestId);
+   const date=(c.requestedDeliveryAt||c.requiredByAt||'').slice(0,10);
+   const possible=weeks.filter(w=>w.rows?.some(r=>r.farmId===c.farmId));
+   const week=possible.find(w=>w.startDate===linked?.weekStart)||
+     possible.find(w=>w.startDate<=date&&
+       new Date(w.startDate+'T00:00:00Z').getTime()+7*86400000>
+       new Date(date+'T00:00:00Z').getTime());
+   if(!week)throw Error('대상 농가와 신고일에 대응하는 게시 주차를 확인할 수 없습니다.');
+   Object.assign(extra,{weekStart:week.startDate,
+     expectedPublishedPlanVersion:root.MekongCloud?.snapshot?.planning?._version});
+  }
   if(act==='case.platform.publish')Object.assign(extra,{approvedPlanSourceVersion:String(c.previousPlanning?.approvedPlanVersion??'')});
   if(act==='case.manager.corrective')extra.recheckAt=iso(card.querySelector('[data-risk-recheck]')?.value||'');
+  if(act==='case.manager.safety')Object.assign(extra,{
+    fieldSalinity:card.querySelector('[data-risk-salinity]')?.value===''?null:
+      Number(card.querySelector('[data-risk-salinity]')?.value),
+    salinityUnit:card.querySelector('[data-risk-unit]')?.value?.trim()||null,
+    measurementLocation:card.querySelector('[data-risk-location]')?.value?.trim()||null,
+    measurementSource:card.querySelector('[data-risk-source]')?.value?.trim()||null,
+    measurementAt:iso(card.querySelector('[data-risk-measured-at]')?.value||''),
+    crop:card.querySelector('[data-risk-crop]')?.value?.trim()||null,
+    growthStage:card.querySelector('[data-risk-stage]')?.value?.trim()||null,
+    officialRegionalAlert:card.querySelector('[data-risk-alert]')?.checked===true,
+    officialConflictReported:card.querySelector('[data-risk-conflict]')?.checked===true});
+  if(act==='case.operator.safety.stop')Object.assign(extra,{
+    actualStoppedAt:iso(card.querySelector('[data-risk-executed-at]')?.value||''),
+    approvedProcedureId:card.querySelector('[data-risk-procedure-id]')?.value||'',
+    resumeConditions:card.querySelector('[data-risk-resume-conditions]')?.value||''});
+  if(act==='case.operator.safety.resume')Object.assign(extra,{
+    actualResumedAt:iso(card.querySelector('[data-risk-executed-at]')?.value||'')});
+  if(act==='case.manager.safety.resumeReview')Object.assign(extra,{
+    waterRetested:card.querySelector('[data-risk-water-retested]')?.checked===true,
+    facilityInspected:card.querySelector('[data-risk-facility-inspected]')?.checked===true,
+    retestEvidence:note,facilityEvidence:note});
   if(act==='case.notice.issue')extra.channel=(root.MekongCloud?.snapshot?.deliveryPreferences||[])
     .find(x=>x.farmId===c.farmId)?.channel||'app';
   btn.disabled=true;
