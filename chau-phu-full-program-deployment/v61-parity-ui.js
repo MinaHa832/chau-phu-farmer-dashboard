@@ -34,9 +34,11 @@ function casesHtml(){
  if(!list.length)return '<p>이 범위에 감독 기록이 없습니다. 기존 급수 요청을 선택해 연결할 수 있습니다.</p>';
  return '<div class="v61-list">'+list.map(c=>{
   const due=S.serviceMilestones(c).map(m=>m.field+' '+esc(m.at||m.targetAt)+(m.overdue?' · 목표 초과':'')).join(' / ');
+  const existing=requests().find(x=>String(x.id)===String(c.requestId));
+  const shared=existing?('기존 급수 요청 '+esc(existing.status||'pending')+' · 실제 처리량 '+(Number.isFinite(existing.deliveredM3)?existing.deliveredM3+' m³':'N/A')):'기존 요청 기록 조회 필요';
   return '<article><strong>'+esc(c.id)+' · '+esc(c.priority)+' · '+esc(S.caseStatus(c))+'</strong><p>'+
    esc(c.farmId)+' · '+esc(c.rmu)+' · '+esc(c.issue)+'<br>운영상 검토 '+esc(c.operational)+' · 실제 회신 '+esc(c.delivery)+
-   '<br>안전검토 '+esc(c.safetyState)+' · 정산 '+esc(c.settlement)+'<br>처리목표 '+esc(due)+
+   '<br>'+shared+'<br>안전검토 '+esc(c.safetyState)+' · 정산 '+esc(c.settlement)+'<br>처리목표 '+esc(due)+
    '<br>계획·가동 이력 '+esc(c.events?.length||0)+'건 · LOCAL_DEMO_ONLY</p></article>';
  }).join('')+'</div>';
 }
@@ -83,8 +85,7 @@ function render(){
   html+=form('open','기존 급수 요청과 감독 건 연결',selection(existing.map(x=>({id:x.id,label:x.id+' · '+x.farmId+' · '+(x.weekStart||'')})),'requestId','급수 요청')+
     choose('신고 종류','issue',[['물 부족','물 부족'],['지연','지연'],['염수침입','염수침입'],['시설 이상','시설 이상']])+
     field('최초 접수 시각','received','datetime-local')+field('필요 시한','deadline','datetime-local'),'감독 건 생성');
-  if(allowedCases)html+=form('delivery','실제 인도 사실 확인 또는 이의',caseSelect()+
-    choose('회신','result',[['DELIVERED','인도 확인'],['NOT_DELIVERED','미도달'],['QUALITY_DISPUTED','수질 이의']]),'회신 기록');
+  html+='<p class="portal-hint">실제 처리결과는 위 기존 급수요청 기록에서 확인합니다. 미도달·수질 이의는 기존 신고 화면에 기록하세요. 감독 기록은 이 브라우저 시연용입니다.</p>';
  }
  if(r==='cooperative'){
   html+=form('triage','P0/P1/P2 접수·처리기한 확인',caseSelect()+
