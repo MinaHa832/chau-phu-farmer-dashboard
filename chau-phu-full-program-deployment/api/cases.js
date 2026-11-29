@@ -9,6 +9,16 @@ const ACTIONS=new Set([
  'case.manager.review','case.manager.corrective','case.cooperative.recheck',
  'case.manager.resolve','case.cooperative.close','case.notice.issue',
  'case.farmer.confirm','case.farmer.dispute']);
+const SAFETY_ACTIONS=new Set(['case.policy.publish','case.manager.safety',
+ 'case.operator.safety.stop','case.manager.safety.resumeReview','case.operator.safety.resume']);
+async function combinedSnapshot(access,season=null){
+ const [cases,safety]=await Promise.all([
+  auth.upstream('/rest/v1/rpc/mekong_case_snapshot',{method:'POST',token:access,data:{requested_season:season}}),
+  auth.upstream('/rest/v1/rpc/mekong_case_safety_snapshot',{method:'POST',token:access,data:{requested_season:season}})
+ ]);
+ const indexed=new Map((safety?.safetyRecords||[]).map(row=>[row.caseId,row]));
+ return {...cases,cases:(cases?.cases||[]).map(row=>({...row,...(indexed.get(row.caseId)||{})}))};
+}
 module.exports=async(req,res)=>{
  auth.privateHeaders(res);
  try{
@@ -24,16 +34,17 @@ module.exports=async(req,res)=>{
   if(req.method==='GET'){
    const season=params.get('seasonId');
    if(season!==null&&(season.length>100||!/^[\w.-]+$/.test(season)))throw new auth.PortalError('INVALID_INPUT');
-   const data=await auth.upstream('/rest/v1/rpc/mekong_case_snapshot',
-     {method:'POST',token:access,data:{requested_season:season||null}});
+   const data=await combinedSnapshot(access,season||null);
    return res.status(200).json(data);
   }
   const input=auth.body(req);
   if(!input||!ACTIONS.has(input.action)||!Number.isSafeInteger(input.expectedVersion)||
     input.expectedVersion<0||!input.data||typeof input.data!=='object'||
     Array.isArray(input.data))throw new auth.PortalError('INVALID_INPUT');
-  const data=await auth.upstream('/rest/v1/rpc/mekong_case_command',
-    {method:'POST',token:access,data:{action:input.action,data:input.data,expected_version:input.expectedVersion}});
-  return res.status(200).json(data);
+  const rpc=SAFETY_ACTIONS.has(input.action)?'mekong_case_safety_command':'mekong_case_command';
+  const saved=await auth.upstream('/rest/v1/rpc/'+rpc,{method:'POST',token:access,
+    data:{action:input.action,data:input.data,expected_version:input.expectedVersion}});
+  const snapshot=await combinedSnapshot(access,null);
+  return res.status(200).json({...snapshot,policyResult:input.action==='case.policy.publish'?saved:null});
  }catch(err){auth.fail(res,err);}
 };
