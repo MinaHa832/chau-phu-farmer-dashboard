@@ -1,0 +1,102 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright');
+const base='http://127.0.0.1:4173/';
+const output=path.join(__dirname,'..','e2e-results');
+fs.mkdirSync(output,{recursive:true});
+async function run(){
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ let errors=[],page;
+ try{
+  const context=await browser.newContext({viewport:{width:1280,height:900}});
+  await context.route('**/api/session?action=status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
+  page=await context.newPage();
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+  await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:30000});
+  assert.equal(await page.locator('#portalEntry [data-enter-role]').count(),1,'first screen must contain only farmer direct role');
+  assert.equal(await page.locator('#portalEntry [data-entry-operators]').count(),1,'first screen must contain operations choice');
+  await page.screenshot({path:path.join(output,'entry-two-roles.png')});
+  await page.locator('#portalEntry [data-enter-role="farmer"]').click();
+  await page.waitForFunction(()=>document.body.dataset.portalRole==='farmer');
+  assert.equal(await page.locator('[data-portal-page="home"]').count(),1);
+  let farms=await page.evaluate(()=>window.__MEKONG_TEST__?.farms?.length||0);
+  assert.equal(farms,54,'pilot farm count');
+  let count=await page.evaluate(()=>new Set(window.__MEKONG_TEST__.farms.map(f=>f.rmu)).size);
+  assert.equal(count,18,'pilot RMU count');
+  const wanted=await page.evaluate(()=>window.__MEKONG_TEST__.farms.find(f=>f.crop==='rice'&&f.awd)?.id||window.__MEKONG_TEST__.farms[0].id);
+  await page.selectOption('#portalFarmSelect',String(wanted));
+  await page.locator('[data-portal-page="schedule"]').first().click();
+  await page.locator('#portalScheduleWeek').waitFor();
+  await page.locator('#portalAwdDaily [data-awd-daily-date]').first().waitFor({timeout:12000});
+  assert.equal(await page.locator('#portalAwdDaily [data-awd-daily-date]').count(),7);
+  assert.ok((await page.locator('#portalAwdDaily').innerText()).includes('RMU'),'schedule must show RMU allocation');
+  const before=await page.locator('#portalAwdDaily [data-awd-daily-date]').first().getAttribute('data-awd-daily-date');
+  await page.selectOption('#portalScheduleWeek','1');
+  const after=await page.locator('#portalAwdDaily [data-awd-daily-date]').first().getAttribute('data-awd-daily-date');
+  assert.notEqual(before,after,'week change must recalculate daily dates');
+  const parity=await page.evaluate(()=>{
+   const farm=window.__MEKONG_TEST__.farms.find(f=>f.id===document.querySelector('#portalFarmSelect').value);
+   const w=window.__MEKONG_TEST__.computeWeek(farm,1);
+   if(!['valid','dry'].includes(w.status))return {status:w.status,daily:null};
+   return {status:w.status,weekly:w.volume,daily:w.daily.reduce((s,d)=>s+d.plannedM3,0)};
+  });
+  if(parity.daily!==null)assert.ok(Math.abs(parity.weekly-parity.daily)<1e-6,'daily sum matches original plan');
+  await page.screenshot({path:path.join(output,'farmer-awd-daily.png'),fullPage:true});
+  await page.locator('[data-switch-role]').click();
+  await page.locator('#portalEntry [data-entry-operators]').click();
+  assert.equal(await page.locator('#portalEntry [data-enter-role]').count(),4);
+  await page.locator('#portalEntry [data-enter-role="operator"]').click();
+  await page.waitForFunction(()=>document.body.dataset.portalRole==='operator');
+  await page.locator('[data-portal-page="requests"]').first().click();
+  await page.locator('#portalRequestsContent #v61ParityPanel').waitFor();
+  await page.locator('[data-portal-page="schedule"]').first().click();
+  await page.locator('#v61AwdSchedule [data-v61-action="awd"]').waitFor();
+  await page.screenshot({path:path.join(output,'operator-schedule-awd.png'),fullPage:true});
+  await page.locator('[data-switch-role]').click();
+  await page.locator('#portalEntry [data-entry-operators]').click();
+  await page.locator('#portalEntry [data-enter-role="manager"]').click();
+  await page.waitForFunction(()=>document.body.dataset.portalRole==='manager');
+  await page.locator('[data-portal-page="reports"]').first().click();
+  await page.locator('#portalReportsContent #v61ParityPanel').waitFor();
+  await page.locator('[data-switch-role]').click();
+  await page.locator('#portalEntry [data-entry-operators]').click();
+  await page.locator('#portalEntry [data-enter-role="platform"]').click();
+  await page.waitForFunction(()=>document.body.dataset.portalRole==='platform');
+  await page.locator('[data-portal-page="benefits"]').first().click();
+  await page.locator('#portalBenefitsContent [data-v61-action="formula"]').waitFor();
+  await page.screenshot({path:path.join(output,'platform-formula.png')});
+  for(const language of ['vi','en','ko']){
+   await page.selectOption('#portalAppLanguage',language);
+   await page.locator('[data-portal-page="schedule"]').first().click();
+   await page.locator('#portalAwdDaily [data-awd-daily-date]').first().waitFor();
+   assert.equal(await page.locator('#portalAwdDaily [data-awd-daily-date]').count(),7,'daily row count for '+language);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#portalAwdDaily').scrollIntoViewIfNeeded();
+  const scroll=await page.locator('#portalAwdDaily .table-wrap').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
+  assert.ok(scroll.client>0&&scroll.scroll>=scroll.client,'mobile details must scroll');
+  await page.screenshot({path:path.join(output,'mobile-awd.png'),fullPage:true});
+  const cloud=await browser.newContext({viewport:{width:1280,height:800}});
+  await cloud.route('**/api/session?action=status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,demoAvailable:true})}));
+  const live=await cloud.newPage();
+  await live.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+  await live.locator('#cloudGate [data-cloud-stage="operations"]').waitFor({timeout:25000});
+  assert.equal(await live.locator('#cloudGate [data-cloud-stage]').count(),2,'live gate two initial choices');
+  await live.locator('#cloudGate [data-cloud-stage="operations"]').click();
+  assert.equal(await live.locator('#cloudGate [data-cloud-request-role]').count(),4);
+  await live.locator('#cloudGate [data-cloud-request-role="operator"]').click();
+  await live.locator('#cloudAuthForm, #cloudDemoForm').first().waitFor();
+  await live.screenshot({path:path.join(output,'supabase-gate-mocked.png')});
+  await cloud.close();
+  console.log('CHROMIUM_E2E_PASS farmer-entry, farm/week daily, operator request/schedule, manager reports, platform formula, ko/vi/en, mobile, Supabase-gate UI (status mocked)');
+  console.log('WEEK_PARITY '+JSON.stringify(parity));
+  console.log('BROWSER_PAGE_ERRORS '+errors.length+' '+JSON.stringify(errors.slice(0,8)));
+  await context.close();
+ }catch(e){
+  console.error('CHROMIUM_E2E_FAIL '+(e.stack||e));
+  if(page)try{await page.screenshot({path:path.join(output,'failure.png'),fullPage:true,timeout:5000})}catch(_){}
+  throw e;
+ }finally{await browser.close()}
+}
+run().catch(()=>process.exitCode=1);
