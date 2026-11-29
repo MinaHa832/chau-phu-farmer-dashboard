@@ -53,7 +53,9 @@ async function run(){
   await page.locator('#portalEntry [data-enter-role="operator"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='operator');
   await page.locator('[data-portal-page="requests"]:visible').first().click();
-  await page.locator('#portalRequestsContent #v61ParityPanel').waitFor();
+  const operatorDiagnostic=await page.evaluate(()=>({v61Loaded:!!window.MekongV61Parity,role:window.MekongPortal?.role,panelParent:document.getElementById('v61ParityPanel')?.parentElement?.id,panelHidden:document.getElementById('v61ParityPanel')?.hidden,scripts:[...document.scripts].filter(x=>/v61-parity/.test(x.src)).map(x=>x.src)}));
+  console.log('OPS_DIAG',JSON.stringify(operatorDiagnostic),'ERRORS',JSON.stringify(errors.slice(0,5)));
+  await page.locator('#portalRequestsContent #v61ParityPanel').waitFor({timeout:10000});
   await page.locator('[data-portal-page="schedule"]:visible').first().click();
   await page.locator('#v61AwdSchedule [data-v61-action="awd"]').waitFor();
   await page.screenshot({path:path.join(output,'operator-schedule-awd.png'),fullPage:true});
