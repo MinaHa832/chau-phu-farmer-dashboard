@@ -272,6 +272,8 @@ begin
     version=version+1,updated_by=p.user_id,updated_at=nowat where case_id=caseid;
   elsif action='case.manager.review' then
    if c.status<>'DELIVERY_IN_PROGRESS' then raise exception 'INVALID_TRANSITION'; end if;
+   if c.operator_decision->>'operatorId'=p.user_id::text
+      then raise exception 'SELF_REVIEW_FORBIDDEN' using errcode='42501'; end if;
    if length(text_note)<5 then raise exception 'EVIDENCE_REQUIRED'; end if;
    select * into delivery from public.mekong_delivery_checks d where d.farm_id=c.farm_id
      and d.week_start=(c.planning_before->>'weekStart')::date
@@ -293,6 +295,8 @@ begin
       version=version+1,updated_by=p.user_id,updated_at=nowat where case_id=caseid;
   elsif action='case.manager.corrective' then
    if c.status<>'DELIVERY_REVIEW' then raise exception 'INVALID_TRANSITION'; end if;
+   if c.operator_decision->>'operatorId'=p.user_id::text
+      then raise exception 'SELF_REVIEW_FORBIDDEN' using errcode='42501'; end if;
    if length(text_note)<5 then raise exception 'EVIDENCE_REQUIRED'; end if;
    update public.mekong_risk_cases set status='CORRECTIVE_ACTION_REQUIRED',
      delivery_review=c.delivery_review||jsonb_build_object('correctiveAction',text_note,
@@ -310,6 +314,8 @@ begin
         'recheckReason',text_note,'recheckAt',nowat),
      version=version+1,updated_by=p.user_id,updated_at=nowat where case_id=caseid;
   elsif action='case.manager.resolve' then
+   if c.operator_decision->>'operatorId'=p.user_id::text
+      then raise exception 'SELF_REVIEW_FORBIDDEN' using errcode='42501'; end if;
    if c.status<>'DELIVERY_REVIEW' or
     c.delivery_review->>'complianceStatus' not in ('COMPLIANT','NOT_REQUIRED') or
     c.last_notice_id is null or c.farmer_reply->>'status'='DISPUTED'
@@ -359,6 +365,10 @@ begin
      update public.mekong_delivery_checks set compliance_status='UNVERIFIED',
        version=version+1,updated_by=p.user_id,updated_at=nowat
      where farm_id=c.farm_id and week_start=(c.planning_before->>'weekStart')::date;
+     update public.mekong_delivery_approvals set gate_status='HELD',
+       evidence=evidence||jsonb_build_object('heldAt',nowat,'reason','FARMER_CASE_DISPUTED',
+         'caseId',caseid),version=version+1
+     where season_id=c.season_id and service_area_id=c.rmu and gate_status='DELIVERY_REVIEWED';
    end if;
   else raise exception 'INVALID_ACTION'; end if;
  end if;
