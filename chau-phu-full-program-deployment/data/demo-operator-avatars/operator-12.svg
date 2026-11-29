@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 192" role="img" aria-label="Fictional illustrated operator avatar">
+ <title>Fictional illustrated operator avatar 12</title><rect width="160" height="192" rx="18" fill="#F4E8E6"/>
+ <circle cx="80" cy="83" r="61" fill="#FFFFFF" opacity=".23"/>
+ <path d="M-3 195 Q3 161 31 154L57 147L104 147L130 154Q156 165 162 195Z" fill="#8A5562"/>
+ <path d="M64 136V159Q80 169 96 159V136" fill="#F0C29A"/>
+ <ellipse cx="80" cy="95" rx="32" ry="43" fill="#F0C29A"/>
+ <path d="M50 85 Q44 52 62 42 Q82 31 102 48 Q117 58 110 86" fill="none" stroke="#343A44" stroke-width="9" stroke-linecap="round"/>
+ <path d="M49 90 Q43 56 57 45 Q75 28 102 43 Q123 57 113 95 L103 85 Q103 70 96 63 Q73 72 53 65L53 87Z" fill="#343A44"/>
+ <path d="M64 93h5 M91 93h5" stroke="#343A44" stroke-width="3.8" stroke-linecap="round"/>
+ <path d="M79 97L76 106Q80 111 84 107" fill="none" stroke="#BA8168" stroke-width="2" stroke-linecap="round"/>
+ <path d="M72 113 Q80 115 88 113" stroke="#9B675A" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M61 151 L79 176 L97 151" stroke="#EDF1EB" stroke-width="10" fill="none"/>
+ <circle cx="134" cy="26" r="13" fill="#FFFFFF" opacity=".85"/>
+ <path d="M128 26l4 4 8-10" stroke="#3E8D7C" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+ </svg>
