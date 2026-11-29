@@ -49,9 +49,10 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
  page.on('pageerror',e=>failures.push(String(e)));
- // Route through the application's native farmer deep-link / role gate.
- // Static QA has no live Supabase credentials or write access.
- await page.goto(baseUrl+'/index.html?role=farmer&page=map',{waitUntil:'domcontentloaded'});
+ // Final V6.1 UI uses a two-step entry gate. Select farmer through the
+ // actual visible first-screen control; no bypass or scripted role assignment.
+ await page.goto(baseUrl+'/index.html',{waitUntil:'domcontentloaded'});
+ await page.locator('#portalEntry [data-enter-role="farmer"]:visible').click({timeout:45000});
  await page.waitForFunction(()=>!!window.__MEKONG_INTEGRATED__&&
    window.MekongPortal?.role==='farmer',{timeout:30000});
  await page.evaluate(()=>window.MekongPortal.navigate('map'));
