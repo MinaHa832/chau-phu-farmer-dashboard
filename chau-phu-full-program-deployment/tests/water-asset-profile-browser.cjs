@@ -12,6 +12,13 @@ const screenshotDir=path.join(root,'artifacts');
 function fromDisk(req,res){
  let reqpath;try{reqpath=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}
  catch{res.writeHead(400);res.end();return;}
+ // Emulate an explicitly disabled *server*, so the existing offline demo role
+ // gate is tested. All write/auth API calls remain unavailable (503).
+ const params=new URL(req.url,'http://localhost').searchParams;
+ if(reqpath==='/api/session'&&params.get('action')==='status'){
+  res.writeHead(200,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({enabled:false,demoAvailable:false}));return;
+ }
  if(reqpath.startsWith('/api/')){res.writeHead(503,{'Content-Type':'application/json'});
   res.end(JSON.stringify({code:'BROWSER_QA_OFFLINE_MODE'}));return;}
  const file=path.resolve(root,'.'+(reqpath==='/'?'/index.html':reqpath));
