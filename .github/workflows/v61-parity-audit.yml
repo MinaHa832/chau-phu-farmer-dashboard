@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - main
+      - integration/mekong-final
 concurrency:
   group: v61-parity-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true

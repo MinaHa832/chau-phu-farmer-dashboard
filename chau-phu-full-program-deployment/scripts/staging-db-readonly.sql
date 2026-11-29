@@ -16,6 +16,7 @@ BEGIN
    ('table public.mekong_risk_cases',to_regclass('public.mekong_risk_cases') is not null),
    ('table public.mekong_case_safety',to_regclass('public.mekong_case_safety') is not null),
    ('RPC public.mekong_delivery_snapshot(text)',to_regprocedure('public.mekong_delivery_snapshot(text)') is not null),
+   ('RPC public.mekong_delivery_gate_snapshot(text)',to_regprocedure('public.mekong_delivery_gate_snapshot(text)') is not null),
    ('RPC public.mekong_delivery_command(text,jsonb,integer)',to_regprocedure('public.mekong_delivery_command(text,jsonb,integer)') is not null),
    ('RPC public.mekong_case_snapshot(text)',to_regprocedure('public.mekong_case_snapshot(text)') is not null),
    ('RPC public.mekong_case_command(text,jsonb,integer)',to_regprocedure('public.mekong_case_command(text,jsonb,integer)') is not null),
@@ -24,6 +25,9 @@ BEGIN
   ) AS x(item,valid) WHERE NOT valid
  ) t;
  IF missing IS NOT NULL THEN RAISE EXCEPTION 'STAGING_MIGRATION_INCOMPLETE: %',missing; END IF;
+ IF has_function_privilege('anon','public.mekong_delivery_gate_snapshot(text)','EXECUTE')
+  OR NOT has_function_privilege('authenticated','public.mekong_delivery_gate_snapshot(text)','EXECUTE')
+ THEN RAISE EXCEPTION 'STAGING_GATE_RPC_ACCESS_UNEXPECTED'; END IF;
  IF EXISTS (
   SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
   WHERE n.nspname='public' AND c.relname IN
