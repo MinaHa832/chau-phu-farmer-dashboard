@@ -26,14 +26,31 @@ jobs:
           for i in files:
               if re.search(r'(index\.html|v61\.js|role-gateway\.js|settlement-demo\.js|formula-engine\.js|test)',i.filename,re.I):
                   print('SOURCE',i.filename,i.file_size)
-          for name in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js']:
+          for name in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js','test-awd-compute.cjs','test-settlement-demo.cjs','test-gateway.cjs','test-layers.cjs','test-v61.cjs','test-formula.cjs']:
               targets=[i for i in files if i.filename.rsplit('/',1)[-1]==name]
               for item in targets:
                   s=z.read(item).decode('utf-8-sig',errors='replace')
                   print('=== BEGIN',name,len(s),'chars ===')
-                  print(s[:15000])
-                  print('=== END',name,'(FIRST 15000 chars) ===')
+                  print(s[:90000])
+                  print('=== END',name,'(FULL FILE) ===')
+          entry=z.read('index.html').decode('utf-8-sig',errors='replace')
+          for needle in ['v61.js','role-gateway.js','settlement-demo.js','formula-engine.js','AWD','dryDays','__MEKONG_TEST__','<script','crop','benefit']:
+              print('INDEX_OCCURRENCES',needle,entry.count(needle))
+          print('INDEX_TRAILING_SCRIPT_TAGS',re.findall(r'<script[^>]*src=[^>]*>',entry[-35000:],re.I))
           PY
+      - name: Run ZIP source tests
+        shell: bash
+        run: |
+          mkdir -p /tmp/v61-source
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/v61-original.zip') as z:
+            for item in z.infolist():
+              if '/' not in item.filename and item.filename.endswith(('.js','.cjs')):
+                with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
+          PY
+          cd /tmp/v61-source
+          node --test test-*.cjs
       - name: Run existing tests
         working-directory: chau-phu-full-program-deployment
         run: |
