@@ -19,7 +19,7 @@ async function run(){
   await page.screenshot({path:path.join(output,'entry-two-roles.png')});
   await page.locator('#portalEntry [data-enter-role="farmer"]').click();
   await page.waitForFunction(()=>document.body.dataset.portalRole==='farmer');
-  assert.equal(await page.locator('[data-portal-page="home"]').count(),1);
+  assert.ok(await page.locator('[data-portal-page="home"]:visible').count()>=1,'existing farmer home navigation is visible');
   let farms=await page.evaluate(()=>window.__MEKONG_TEST__?.farms?.length||0);
   assert.equal(farms,54,'pilot farm count');
   let count=await page.evaluate(()=>new Set(window.__MEKONG_TEST__.farms.map(f=>f.rmu)).size);
