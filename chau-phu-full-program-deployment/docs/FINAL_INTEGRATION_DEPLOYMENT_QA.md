@@ -1,0 +1,94 @@
+# 메콩쑥쑥 최종 통합·배포 전 검수 원장 (2026-11-29)
+
+## 1. 소스 통합과 충돌 해결
+
+- 기준: origin/main `f6c742a11c2b01bf5ee41c8648cb4da50ef82984`.
+- 우선 1: 팀원 화면 통합 `feature/integrate-v61-awd-functional-parity`, PR #21, UI 변경(역할 2단계 진입, `index.html` 16주 일별 AWD, `role-portals.js`, `shared-portal.js`, `awd-daily-view.js`, `v61-parity-ui.js`, `formula-engine.js`) 유지. 이 병합은 UI 트리를 첫 merge 결과로 사용.
+- 우선 2: `feature/water-asset-operator-profiles`, PR #25에 누적된 self-pump(1), independent-delivery(3), risk cases(4), atlas profiles(6)를 두 번째 merge parent로 반영.
+- 두 브랜치에서 동일 경로로 새로 만들어 충돌한 `benefit-settlement.js` 및 `tests/benefit-settlement.test.cjs`는 더 최신 기능 브랜치 것을 적용. 비교 결과 *기존* `C0/C1`, 전기·연료 비용 대조, 항목 결측·중복 검사 및 `B=max(0,C0-C1)` 데모 계산부는 동일. 달라진 출력·보안 정책: 60:25:10:3:최대2%, 자가양수 지원 상한과 HELD, 실제 3단계 승인 전 PAYABLE 차단.
+- UI 쪽 `benefit-workflow.js`의 기존 가격·운영입력 화면 및 `v61-formula-registry.js` 시연 산식 등록 UI는 유지. V61 산식 등록은 **DEMO_ONLY**, LIVE 정산 등록/승인으로 오인하지 않는다. 별도 `self-pump-support.js`는 `calculateSettlement()` 결과를 받아 배분; 독립적인 두 번째 B 산식을 만들지 않는다.
+- feature 전용 `api/cases.js`, `api/delivery.js`, `delivery-compliance.js`, `risk-case-portal.js`, `case-delivery-bridge.js`, `asset-operator-profiles.js` 및 새 SQL 파일만 추가. `workspace-features.js`는 동적으로 신규 패널을 적재하며 기존 최상위 탭/지도 객체를 교체하지 않는다.
+- `water-flow.js`, `weekly-supply.js`, 기존 `api/{shared,session,mrc,history,weather,weather-history}.js`, 원본 `data/rmu-18-boundaries.geojson`, 기존 3개 DB migration은 main과 동일해야 한다. CI의 byte comparison으로 검증.
+- PR #21 원본 코드는 수정하지 않았으며 두 병합은 **통합 브랜치에서만** 처리. 기존 운영·정산·감사 레코드 소급변경 없음.
+
+## 2. 적용 전 필수 백업 및 승인
+
+**중요: 이 PR 생성/CI 실행으로는 실제 Supabase 데이터베이스가 전혀 변경되지 않는다.**
+
+1. 운영환경과 물리적으로 분리된 **스테이징 Supabase 프로젝트**를 먼저 준비하고, 초기 마이그레이션 및 시연 데이터로 재현한다. 실 사용자·운영 DB 사본을 공개 시연 프로젝트에 반입하지 않는다. 실제 운영 DB 연결값을 GitHub Actions/채팅에 공개하지 않는다.
+2. 운영 DB 작업이 별도 승인될 때만 승인서에 담당자, 환경, migration SHA, 적용시간, 검토자, 백업 식별자, 복구 담당자와 rollback 결정을 기록한다.
+3. Supabase의 프로젝트 백업·PITR 이용 가능 여부를 점검하고, 실행 전 DB 전체 스냅샷을 생성·복구시험한다. 가능한 경우 접근권한이 허용하는 범위에서 `pg_dump -Fc -f /secure/location/mekong-pre-v61.dump "$DATABASE_URL"`로 별도 암호화 보관. 그 연결값은 운영자 보안 저장소에서 주입하며 명령·CI 로그에 노출하지 않는다.
+4. `public.mekong_profiles`, `public.mekong_farms`, `public.mekong_items`, `public.mekong_settings`, `public.mekong_audit`과 `mekong_demo` 스키마, 적용된 함수 정의·기존 권한/GRANT 및 Supabase Auth 계정·역할 승인 상태에 대한 복구 가능 스냅샷을 확인한다.
+5. `BEGIN...COMMIT`가 있는 SQL도 작업 전 백업을 대신하지 않는다. 적용 전 스키마 diff, 문법·권한·기존 데이터 영향 확인 및 스테이징 실제 로그인 재검증 후 운영 승인 요청. `DROP TABLE` 등을 자동 롤백 수단으로 쓰지 않는다.
+
+## 3. 새 프로젝트의 마이그레이션 순서
+
+기존 운영 DB에 이미 적용된 파일을 중복 재실행하거나 이전 버전으로 덮어쓰지 않는다. 각 SHA/실행 이력을 먼저 대조한다.
+
+| 순서 | 파일 | 의존관계·영향 |
+|---|---|---|
+| 1 | `supabase/migrations/202611260001_shared_portal.sql` | 프로필/농가/공용 항목/설정/감사 및 서버 보안 RPC의 기본 구조 |
+| 2 | `supabase/seed.sql` | 18 RMU×3 = 54개 데모 농가(기존 실 운영수정 불덮어쓰기 확인) |
+| 3 | `supabase/migrations/202611260002_shared_demo.sql` | 운영 데이터와 분리한 비공개 `mekong_demo` 스키마 |
+| 4 | `supabase/demo-seed.sql` | 시연 전용 54개 농가·설정; 실제 운영 계정 복제 금지 |
+| 5 | `supabase/migrations/202611270001_roles_flow_notices.sql` | 5역할/공급·안내 흐름 확장; 기존 shared RPC를 이전 버전으로 회귀 금지 |
+| 6 | `supabase/migrations/202611290001_delivery_compliance.sql` | 급수이행 검증 `mekong_delivery_checks`, 승인 `mekong_delivery_approvals`, 독립검증 RPC |
+| 7 | `supabase/migrations/202611290002_risk_cases.sql` | 위험신고/사건 상태전이·알림·운영일정 오버레이·감사 RPC |
+| 8 | `supabase/migrations/202611290003_case_safety.sql` | **002 후에만** 수질 기준/독립 재측정/시설 중단·재개 증빙 RPC |
+
+실서비스가 이미 1~5까지 사용 중이라면 **6→7→8만** 스테이징에서 먼저 적용하되, 정의/권한 diff 검토가 전제다. 스테이징 CI의 PGlite 통합검사는 SQL 로직·권한을 시험하지만, Supabase 관리서비스의 실제 OAuth/Auth, 네트워크, 복구, 실사용자 데이터 마이그레이션까지 검증하지는 않는다.
+
+참고: `benefit-settlement.js`와 `self-pump-support.js`는 계산 모듈이며 별도 정산 지급용 스키마·금융 이체 RPC를 생성하지 않는다. 결산 실지급과 인증서버의 최종 정산 승인은 여전히 별도 작업이며, 브라우저 플래그만으로 결제할 수 없다.
+
+## 4. Vercel, Supabase, MRC 및 기상 환경
+
+Vercel **Root Directory**: `chau-phu-full-program-deployment`.
+
+필수 (Preview는 반드시 스테이징 프로젝트로):
+- `SUPABASE_URL`: Supabase 프로젝트 URL.
+- `SUPABASE_PUBLISHABLE_KEY` (구형 프로젝트는 `SUPABASE_ANON_KEY` 가능): 공개 가능 키지만 접근정책/서버 호출 보안 유지.
+- `PORTAL_REQUIRE_AUTH=1`: 백엔드 미설정 시 실운영 접근을 차단.
+- Vercel의 `VERCEL` 및 HTTPS 관련 환경은 플랫폼에서 설정하므로 임의 비활성화하지 않는다.
+
+**금지**: `service_role`/DB 비밀번호를 클라이언트 환경변수, GitHub 저장소 또는 공개 페이지에 저장하지 않는다. Supabase Auth **Confirm email**, Site URL, 각 Preview/Production redirect URL, 승인 관리자의 bootstrap과 SMTP 제한을 점검한다. `supabase/SETUP.md` 참조.
+
+외부 출처는 기존 코드를 유지했다:
+- MRC는 실시간 센서 직결이 아니라 `lib/mrc.js`가 지정한 Google Sheets CSV `MRC_latest`, `MRC_history`를 `/api/mrc`, `/api/history`로 읽는다. 공유권한, CSV 컬럼, 관측시각, Châu Đốc (stationId `039801`)의 존재 및 세 관측소의 최신성/실제 갱신작업을 별도로 확인한다. MRC 수위는 실제 RMU 펌프 유량/공급능력을 자동 입증하지 않는다.
+- `/api/weather`, `/api/weather-history`는 Open-Meteo Forecast/Archive API를 서버에서 읽는다. 장애 시 실패를 명시하며 임의 0 또는 추정 공급량으로 처리하지 않는다.
+- 실제 Vercel Preview 엔드포인트 `/api/session?action=status`, `/api/mrc`, `/api/history`, `/api/weather`, `/api/weather-history`에 대해 **HTTP 200, 데이터 스키마·관측시각·출처·타임존·freshness** 검증이 필요하다. 체크가 통과하기 전까지 현재 운영 연동을 VERIFIED라고 보고하지 않는다.
+
+## 5. 배포 전 12개 검수 항목/증거 구분
+
+| 번호 | 검수 내용 | 자동검사 범위 | 미검증/수동 선행조건 |
+|---|---|---|---|
+| 1 | 18 RMU·54 농가 | PGlite seed 회귀 및 지도 ID 검사 | 운영 실 DB 동기화 |
+| 2 | 농민/운영자 최초 선택 | V61 브라우저 게이트 검수 | 실제 Supabase 계정 승인 |
+| 3 | AWD 16주/일별 상세 | V61 계산·렌더/브라우저 검수 | 실제 현장 안전 AWD 승인 |
+| 4 | 농가·RMU 계획/공급/배분 | 기존 엔진 불변 검사 + 단위테스트 | 실계측 관개 공급 가능성 |
+| 5 | 60:25:10:3:최대2 | 정산/자가양수 모듈 단위 테스트 | 실제 계약서·공식 승인 |
+| 6 | 자가양수 적격·상한 | 누락·중복·지원액·보류 단위 테스트 | 실 계측·계약 증빙 |
+| 7 | 급수이행 O/X와 25% 보류 | PGlite·엔진·서버 역할 테스트 | 현장 말단 도달·제3자 실제 증빙 |
+| 8 | 신고·조정·재게시·검증·통지 | PGlite 상태전이 및 역할 구분 | 실 Supabase/다른 기기 조회 |
+| 9 | 지도 수로/펌프→가상 프로필 | 54개 ID 및 Chromium 지도 클릭 | 실제 관리기관·시설 인명 미확정 |
+| 10 | 실제 Supabase DB/RLS·다중 사용자 | PGlite 권한 로직 검사만 | **운영/staging 실 서비스 UNVERIFIED** |
+| 11 | MRC·Open-Meteo | 원본 API 파일 보호 | **외부 네트워크/관측 신선도 UNVERIFIED** |
+| 12 | PC·모바일·KO/VI/EN | Chromium UI 테스트 | 실제 운영 계정 전 조합/실기기 검수 |
+
+**테스트 용어**: `PASS`는 실행된 시험만, `FAIL`은 확인된 실패, `UNVERIFIED`는 실제 시스템 접근 또는 증빙 부족으로 미검증. PGlite, Chromium 오프라인 데모는 실제 Supabase 다중 사용자 운영의 보증이 아니다.
+
+## 6. 실제 운영 승인 전 최소 Gate
+
+- GitHub PR 리뷰에서 충돌해소/기존 알고리즘 보호·보안 검토 서명.
+- `npm ci && npm test` 전체 PASS, V61 UI 기능검사, Chromium 프로필 QA, 스테이징 실제 SQL 적용/복원/권한/RPC E2E PASS.
+- 스테이징에서 farmer/operator/cooperative/platform/manager **서로 다른 실제 승인된 계정**으로 동일 `caseId` 생성·조회·각기 필요한 단계에만 수정, 역할 교차권한 거부, 증빙·이력/동시수정 충돌 테스트. demo persona의 실제 사건·정산 승인 차단.
+- 승인된 `planning` 이전/이후 버전과 원 AWD 계산·급수 작업기록 불변 확인. 신고/제3자 검증 결과와 성과보수 HOLD 연결 테스트.
+- 실제 수질·펌프 위치·수요·절수량은 미검증으로 표시; 시연값의 현장 실행·자동 시설정지·자동 이체 불가.
+- MRC/기상 공급자 연결과 실패 시 안전 대응, 관련 로그·관측시각 확인.
+- 최종 운영승인·DB 백업·복구 테스트 결과가 없으면 **Draft PR 유지 및 운영 반영 금지**.
+
+## 7. CI / 결과 링크
+
+- 통합 PR에서 `Risk case and existing regression tests`가 `npm test` 및 PGlite SQL/역할 회귀를 실행한다.
+- `V61 functional parity and protected-core checks`는 실제 Chromium AWD/게이트와 주간 일별 정합을 검사한다. 기존 UI 전용 PR의 전면 `api/SQL/data` 무변경 규칙은 기능 확장과 충돌하므로 **main 기존 원본 파일만 byte parity**로 보호해 통합 CI에서 신규 기능 추가를 허용했다.
+- `Water asset operator profiles validation`는 실제 Chromium에서 farmer→지도 클릭, 모바일, 3언어, 사진 fallback을 확인하고 PNG 아티팩트를 저장한다.
+- 각 CI 최종 링크/실패/환경 미검증 상황은 PR 본문에서 검증 종료 후 별도 확정한다. 운영 DB와 main은 변경하지 않는다.
