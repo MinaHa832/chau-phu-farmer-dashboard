@@ -1,11 +1,13 @@
 name: Supabase staging read-only preflight
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   staging-schema-readonly:
-    if: github.ref == 'refs/heads/integration/mekong-final'
+    if: (github.event_name == 'pull_request' && github.head_ref == 'integration/mekong-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/mekong-final')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The team owner must configure required reviewers before placing secrets here.
