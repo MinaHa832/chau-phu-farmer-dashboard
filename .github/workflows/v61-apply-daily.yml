@@ -1,0 +1,29 @@
+name: Apply isolated V61 daily backfill
+on:
+  push:
+    branches:
+      - feature/integrate-v61-awd-functional-parity
+permissions:
+  contents: read
+jobs:
+  apply:
+    if: contains(github.event.head_commit.message, '[v61-apply]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extend current computeWeek outputs without replacing core formulas
+        run: node chau-phu-full-program-deployment/scripts/v61-daily-backfill.cjs
+      - name: Commit only scoped index.html adjustment to integration branch
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chau-phu-full-program-deployment/index.html
+          git diff --cached --check
+          git diff --cached --quiet && exit 0
+          git commit -m 'feat: daily AWD output and original calendar links [skip ci]'
+          git push origin HEAD:feature/integrate-v61-awd-functional-parity
