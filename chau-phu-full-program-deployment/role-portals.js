@@ -301,6 +301,7 @@
   async function init() {
     if(initialized)return;
     ensureDom();initialized=true;
+    window.dispatchEvent(new CustomEvent('mekong:portal-dom-ready'));
     ensureSelection();renderEntry();
     document.addEventListener('click',event=>{
       const target=event.target.closest('button,[data-enter-role],[data-portal-page],[data-demo-scenario],[data-zone-id]');if(!target)return;
