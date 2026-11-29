@@ -236,7 +236,9 @@ function renderLayers(){
  });
 }
 function init(){
- const root=document.getElementById('portalBenefitsContent');if(!root)return;
+ const root=document.getElementById('portalBenefitsContent');
+ if(!root){window.addEventListener('mekong:portal-dom-ready',init,{once:true});return;}
+ if(window.MekongV61Parity)return;
  const style=document.createElement('style');
  style.textContent='#v61ParityPanel .v61-task{margin:10px 0;border:1px solid #c5d4d4;padding:10px;border-radius:7px}#v61ParityPanel .v61-form{margin-top:10px}#v61ParityPanel .v61-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}#v61ParityPanel .v61-fields label{display:grid;gap:4px;font-size:12px}#v61ParityPanel input,#v61ParityPanel select{max-width:100%;min-width:0;padding:6px}#v61ParityPanel .v61-list article{padding:8px 0;border-bottom:1px solid #d8e0df}#v61ParityPanel .v61-list p{line-height:1.6}.v61-parity-marker{display:block;margin:4px auto;border:1px solid #cda46c;border-radius:4px;background:#fff5e9;font-size:10px}.v61-map-summary{margin-top:8px;font-size:12px}';
  document.head.append(style);
