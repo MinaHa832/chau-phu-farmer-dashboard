@@ -1,0 +1,38 @@
+{
+  "checkedOn": "2026-11-30 Asia/Seoul",
+  "integrationCommit": "cfe1cc8f51f8d57eb53726c9c90a5e461b867cc5",
+  "previewOrigin": "https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app",
+  "pcFarmer": {
+    "evidence": "Agent-observed actual deployed browser after user password entry",
+    "role": "farmer",
+    "rmu": "RMU-01",
+    "farmCount": 1,
+    "weekStart": "2026-11-30",
+    "requestedM3": 100,
+    "deliveredM3": 100,
+    "requestStatus": "completed",
+    "caseStatus": "CLOSED",
+    "independentDeliveryStatus": "COMPLIANT",
+    "appNoticeAcknowledged": true,
+    "paperNoticeAcknowledged": true
+  },
+  "physicalPhoneOperator": {
+    "evidence": "User-reported phone verification; agent did not operate or capture the phone screen",
+    "role": "operator",
+    "loginCompleted": true,
+    "sameWeekCompleted100M3Visible": true
+  },
+  "loginIssue": {
+    "providerLog": "400 Invalid login credentials",
+    "destination": "rxusdmhyyguklpwhbdcu.supabase.co/auth/v1/token",
+    "resolution": "User reset farmer password using an existing authenticated session and manually logged into actual deployed Preview",
+    "passwordCollectedOrCommitted": false,
+    "temporaryLocalResetFormRemoved": true,
+    "temporaryLocalAuthServerStopped": true
+  },
+  "limits": [
+    "Synthetic 100m3 QA protocol fixture in isolated staging, not actual field water delivery",
+    "No physical printing, handover or payment tested",
+    "Phone assertion is a user report; other three roles actual Auth/UI tested through original handlers on local origin"
+  ]
+}

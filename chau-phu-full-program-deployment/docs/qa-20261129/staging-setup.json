@@ -1,0 +1,101 @@
+{
+  "projectRef": "rxusdmhyyguklpwhbdcu",
+  "projectName": "mekong-staging-final",
+  "productionProjectUntouched": "cjlvlwqurcrrqsdminap",
+  "sourceCommit": "9109064e87195ed52966425d6b8333a241d9015a",
+  "integrationCommit": "823d8986e50178c0a367c38c46512223fee58698",
+  "appliedUsing": "Supabase SQL Editor, each checked for Success. No rows returned; not Supabase CLI migration-history tracking",
+  "initialState": {
+    "authUsers": 0,
+    "applicationTables": 0
+  },
+  "orderedFiles": [
+    {
+      "file": "supabase/migrations/202611260001_shared_portal.sql",
+      "bytes": 23419,
+      "sha256": "66037ca35eac5ddad1f319cc9213860fd5043615cb17c003fef00abfa9e58e0c",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/seed.sql",
+      "bytes": 21998,
+      "sha256": "92728af199db6c5d06500cf8f478623be6dc0248589e063a9b82ab4f4c7de3ac",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611260002_shared_demo.sql",
+      "bytes": 6609,
+      "sha256": "4659b0605907b2f3077abbd7a9f7f43ea4b5817b9ffbd377f44e8db86d453273",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/demo-seed.sql",
+      "bytes": 22806,
+      "sha256": "911e7b8f2761fbdf47aaec692fe68cbc7b717ea56a26672bc8501ec9e830e12c",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611270001_roles_flow_notices.sql",
+      "bytes": 32974,
+      "sha256": "da9b5ed90d293b5c0a91543d7355be52e9bdfdfc3599277a0297820aa61667db",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611290001_delivery_compliance.sql",
+      "bytes": 24834,
+      "sha256": "92b4feaf8382b71c942b45b59a2db605727ecf66eead68fdbe47739dd0b63882",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611290002_risk_cases.sql",
+      "bytes": 26402,
+      "sha256": "4ddf79db973c82a511da57367932c2e59eac1ca2c4d3b13a9172cb6d196571bb",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611290003_case_safety.sql",
+      "bytes": 13642,
+      "sha256": "dc7d113771155789436dd5d577052cf66713284d43212c41d372dd49a44e9a11",
+      "sqlEditorResult": "SUCCESS"
+    },
+    {
+      "file": "supabase/migrations/202611290004_delivery_gate_read_model.sql",
+      "bytes": 1914,
+      "sha256": "653216a6fe3e44a965d06296bd26d1325160ef9c552dfce5b72fbf1c5d5c38e5",
+      "sqlEditorResult": "SUCCESS"
+    }
+  ],
+  "preflightBeforeUserProvisioning": {
+    "status": "STAGING_SCHEMA_RLS_PREFLIGHT_PASS",
+    "farms": 54,
+    "rmus": 18,
+    "demoFarms": 54,
+    "authUsers": 0,
+    "approvedUsers": 0,
+    "appRecords": 0,
+    "auditRows": 0
+  },
+  "userProvisioning": {
+    "method": "user-created synthetic QA identities using Supabase administrator form, email delivery not tested",
+    "confirmedAccounts": 5,
+    "initiallyPendingAccounts": 5,
+    "bootstrapPlatformApproved": true,
+    "canonicalApprovalOfOtherRoles": "PASS_REAL_PLATFORM_JWT_MEMBER_UPDATE",
+    "allFivePasswordsRotatedByUser": true,
+    "actualAuthReport": "staging-real-auth.json"
+  },
+  "preview": {
+    "branch": "integration/mekong-final",
+    "branchOnlyOverrides": [
+      "SUPABASE_URL",
+      "SUPABASE_PUBLISHABLE_KEY"
+    ],
+    "preservedExistingProductionEnvironment": true,
+    "deploymentId": "dpl_5fUejjw6z6ZXwGFWU7XAnVyRwoZG",
+    "status": "READY",
+    "sourceCommit": "823d8986e50178c0a367c38c46512223fee58698",
+    "deployedAt": "2026-11-29T13:38:08Z"
+  },
+  "productionDatabaseBackup": "NOT_READY_FREE_PLAN_HAS_NO_PROJECT_BACKUPS",
+  "productionMerge": "NOT_DONE"
+}

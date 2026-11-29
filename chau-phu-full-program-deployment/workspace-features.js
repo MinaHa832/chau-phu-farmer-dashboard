@@ -29,6 +29,10 @@ function renderHome(){
 function preferences(){return snapshot().deliveryPreferences||[];}
 function noticeItems(){return (snapshot().items||[]).filter(i=>i.kind==='notices').map(i=>i.data);}
 function noticeState(s){return t(({issued:'noticeIssued',delivered:'noticeDelivered',acknowledged:'noticeAcknowledged'})[s]||'noticeIssued');}
+function noticeSchedule(x){
+ if(!x.caseId)return '';
+ return `<p><b>${e(x.caseId)}</b><br>${t('WORKFLOW_ORIGINAL')}: ${e(x.originalDeliveryAt||'—')}<br>${t('WORKFLOW_REVISED')}: <strong>${e(x.revisedDeliveryAt||'—')}</strong></p>${x.reason?`<p data-user-content>${e(x.reason)}</p>`:''}`;
+}
 function renderNotices(){
  const root=$('portalNoticesContent');if(!root)return;
  const fs=farms(),plan=snapshot().planning?.plan,weeks=plan?.weeks||[];
@@ -37,7 +41,7 @@ function renderNotices(){
  root.innerHTML=`${card('noticeChannel',`<p>${t('noticeHelp')}</p><div class="workspace-notice-flow"><span>1 · ${t('noticeChannel')}</span><span>→</span><span>2 · ${t('issueNotice')}</span><span>→</span><span>3 · ${t('acknowledge')}</span></div>${weeks.length?`<label class="field">${t('week')}${select('workspaceNoticeWeek',weeks.map(w=>[w.startDate,w.startDate]),noticeWeek)}</label>`:`<p>${t('noPublishedPlan')}</p>`}`)}${feedback()}<div class="workspace-notice-farms">${fs.map(f=>{
  const pref=preferences().find(x=>x.farmId===f.id),channel=pref?.channel||'app',edit=role()==='farmer'||canIssue();
  const records=items.filter(x=>x.farmId===f.id),allocation=week?.rows?.find(x=>x.farmId===f.id);
- return `<article class="card" data-notice-farm="${e(f.id)}"><div class="workspace-card-top"><h2>${e(window.MekongI18n.displayName(f.name))}</h2><span class="portal-status">${e(f.rmu)}</span></div><div class="workspace-pref"><label class="field">${t('noticeChannel')}<select data-notice-channel${edit?'':' disabled'}><option value="app"${channel==='app'?' selected':''}>${t('appChannel')}</option><option value="paper"${channel==='paper'?' selected':''}>${t('paperChannel')}</option></select></label>${edit?`<button class="btn btn-secondary" data-notice-save="${e(f.id)}">${t('savePreference')}</button>`:''}${canIssue()&&allocation&&Number.isFinite(allocation.plannedM3)?`<button class="btn btn-primary" data-notice-issue="${e(f.id)}">${t('issueNotice')}</button>`:''}</div><div class="workspace-issued">${records.length?records.slice(0,8).map(x=>`<section class="workspace-notice" data-notice-id="${e(x.id)}"><div class="workspace-card-top"><b>${e(x.weekStart)} · ${t(x.channel==='paper'?'paperChannel':'appChannel')}</b><span class="portal-status">${noticeState(x.status)}</span></div><p>${t('allocated')}: <strong>${fmt(Number(x.plannedM3))} m³</strong> · ${t('plannedIntake')}: ${fmt(Number(x.requestM3))} m³</p><small>${t('noticeSnapshot')}</small>${x.deliveredAt?`<p>${e(x.deliveredAt)} · <span data-user-content>${e(x.deliveryNote)}</span></p>`:''}<div class="workspace-actions">${x.channel==='paper'&&canIssue()?`<button class="btn btn-secondary" data-notice-print="${e(x.id)}">${t('printNotice')}</button>${!x.deliveredAt?`<label class="field">${t('handoverNote')}<input data-handover-note maxlength="600" required></label><button class="btn btn-primary" data-notice-deliver="${e(x.id)}">${t('handover')}</button>`:''}`:''}${role()==='farmer'&&!x.acknowledgedAt?`<button class="btn btn-primary" data-notice-ack="${e(x.id)}">${t('acknowledge')}</button>`:''}</div></section>`).join(''):`<p class="muted">${t('noNotices')}</p>`}</div></article>`;
+ return `<article class="card" data-notice-farm="${e(f.id)}"><div class="workspace-card-top"><h2>${e(window.MekongI18n.displayName(f.name))}</h2><span class="portal-status">${e(f.rmu)}</span></div><div class="workspace-pref"><label class="field">${t('noticeChannel')}<select data-notice-channel${edit?'':' disabled'}><option value="app"${channel==='app'?' selected':''}>${t('appChannel')}</option><option value="paper"${channel==='paper'?' selected':''}>${t('paperChannel')}</option></select></label>${edit?`<button class="btn btn-secondary" data-notice-save="${e(f.id)}">${t('savePreference')}</button>`:''}${canIssue()&&allocation&&Number.isFinite(allocation.plannedM3)?`<button class="btn btn-primary" data-notice-issue="${e(f.id)}">${t('issueNotice')}</button>`:''}</div><div class="workspace-issued">${records.length?records.slice(0,8).map(x=>`<section class="workspace-notice" data-notice-id="${e(x.id)}"><div class="workspace-card-top"><b>${e(x.weekStart)} · ${t(x.channel==='paper'?'paperChannel':'appChannel')}</b><span class="portal-status">${noticeState(x.status)}</span></div><p>${t('allocated')}: <strong>${fmt(Number(x.plannedM3))} m³</strong> · ${t('plannedIntake')}: ${fmt(Number(x.requestM3))} m³</p><small>${t('noticeSnapshot')}</small>${noticeSchedule(x)}${x.deliveredAt?`<p>${e(x.deliveredAt)} · <span data-user-content>${e(x.deliveryNote)}</span></p>`:''}<div class="workspace-actions">${x.channel==='paper'&&canIssue()?`<button class="btn btn-secondary" data-notice-print="${e(x.id)}">${t('printNotice')}</button>${!x.deliveredAt?`<label class="field">${t('handoverNote')}<input data-handover-note maxlength="600" required></label><button class="btn btn-primary" data-notice-deliver="${e(x.id)}">${t('handover')}</button>`:''}`:''}${role()==='farmer'&&!x.acknowledgedAt?`<button class="btn btn-primary" data-notice-ack="${e(x.id)}">${t('acknowledge')}</button>`:''}</div></section>`).join(''):`<p class="muted">${t('noNotices')}</p>`}</div></article>`;
  }).join('')}</div>`;
 }
 function currentObservation(m){return observation?.simulated?{...observation,stationId:m?.stationId||'039801'}:observations.find(x=>x.stationId===m?.stationId)||observation;}
@@ -144,12 +148,12 @@ function applyPermissions(r){
  document.querySelectorAll('#benefitForm input,#benefitForm select,#benefitForm textarea,#benefitForm button').forEach(x=>x.disabled=!delivery);
  if(!['farmer','platform','cooperative'].includes(r))document.querySelectorAll('[data-map-farm-action="edit"],#editSelectedFarm').forEach(x=>x.hidden=true);
 }
-function render(page){if(page!==document.body.dataset.workspaceLastPage){lastStatus='';lastError=false;document.body.dataset.workspaceLastPage=page;}if(page==='home')renderHome();if(page==='notices')renderNotices();if(page==='watermodel')renderModel();if(page==='sources')renderSources();if(page==='requests')renderRequestFilters();applyPermissions(role());}
+function render(page){if(page!==document.body.dataset.workspaceLastPage){lastStatus='';lastError=false;document.body.dataset.workspaceLastPage=page;}if(page==='home')renderHome();if(page==='notices')renderNotices();if(page==='watermodel')renderModel();if(page==='sources')renderSources();if(page==='requests')renderRequestFilters();applyPermissions(role());window.MekongRiskCasePortal?.render(page);window.MekongWorkflowPanels?.render(page);window.MekongWorkflowPanels?.refresh();}
 function refresh(){render(document.body.dataset.portalPage);}
 function printNotice(id){
  const x=noticeItems().find(x=>x.id===id);if(!x)return;
  $('workspacePrint')?.remove();const el=document.createElement('section');el.id='workspacePrint';
- el.innerHTML=`<h1>MEKONG WATER LAB · ${t('issueNotice')}</h1><h2>${e(window.MekongI18n.displayName(x.farmName))} · ${e(x.rmu)}</h2><p>${t('week')}: ${e(x.weekStart)}</p><p>${t('allocated')}: <b>${fmt(Number(x.plannedM3))} m³</b></p><p>${t('plannedIntake')}: ${fmt(Number(x.requestM3))} m³</p><p>${t('noticeSnapshot')}</p><p>${e(x.id)}</p>`;
+ el.innerHTML=`<h1>MEKONG WATER LAB · ${t('issueNotice')}</h1><h2>${e(window.MekongI18n.displayName(x.farmName))} · ${e(x.rmu)}</h2><p>${t('week')}: ${e(x.weekStart)}</p>${noticeSchedule(x)}<p>${t('allocated')}: <b>${fmt(Number(x.plannedM3))} m³</b></p><p>${t('plannedIntake')}: ${fmt(Number(x.requestM3))} m³</p><p>${t('noticeSnapshot')}</p><p>${e(x.id)}</p>`;
  document.body.append(el);window.print();
 }
 document.addEventListener('click',ev=>{
@@ -185,4 +189,32 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='workspaceSimulatedStage'){if(ev.target.value.trim()!=='')observation={...observation,stageM:Number(ev.target.value),observedAt:new Date().toISOString(),simulated:true};renderModel();}if(ev.target.id==='workspaceRequestWeek'){$('benefitOpsWeek').value=ev.target.value;$('benefitOpsWeek').dispatchEvent(new Event('change',{bubbles:true}));}if(ev.target.id==='workspaceModelRmu'){modelRmu=ev.target.value;renderModel();}if(ev.target.id==='workspaceNoticeWeek'){noticeWeek=ev.target.value;renderNotices();}});
 window.MekongWorkspace={normalizeRole,render,refresh,applyPermissions};
+// Ordered additive panels: no index replacement, duplicated adjudicator or plan mutation.
+async function loadWorkflowPanels(){
+ for(const file of ['workflow-client.js','workflow-i18n.js','workflow-panels.js','risk-case-portal.js']){
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src='./'+file;
+   script.dataset.workflowModule=file;script.onload=resolve;script.onerror=reject;
+   document.head.append(script);
+  });
+ }
+ window.MekongI18n.translate();
+}
+loadWorkflowPanels().catch(()=>console.warn('Shared workflow panels are unavailable'));
+// Keep the existing #waterResourceAtlas map, geometry and click handlers.
+// Load additive public synthetic profiles after the pure asset-ID validator.
+if(!document.querySelector('script[data-asset-profile-model]')){
+ const model=document.createElement('script');
+ model.src='./water-asset-profile-model.js';
+ model.dataset.assetProfileModel='true';
+ model.onload=()=>{
+  if(document.querySelector('script[data-asset-profile-panel]'))return;
+  const panel=document.createElement('script');
+  panel.src='./asset-operator-profiles.js';panel.dataset.assetProfilePanel='true';
+  panel.onerror=()=>{console.warn('Demo operator profile panel unavailable');};
+  document.head.append(panel);
+ };
+ model.onerror=()=>{console.warn('Demo operator mapping module unavailable');};
+ document.head.append(model);
+}
 })();

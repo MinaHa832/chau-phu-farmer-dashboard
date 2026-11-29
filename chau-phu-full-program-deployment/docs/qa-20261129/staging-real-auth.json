@@ -1,0 +1,153 @@
+{
+  "projectRef": "rxusdmhyyguklpwhbdcu",
+  "environment": "isolated-staging",
+  "checkedAt": "2026-11-29T13:56:02.030Z",
+  "sourceCommit": "823d8986e50178c0a367c38c46512223fee58698",
+  "method": "original HTTP handlers -> real Supabase Auth/JWT/PostgREST; independent HTTP cookie jars; synthetic administrator-created QA identities",
+  "physicalDeviceValidation": "NOT_RUN",
+  "mailboxOwnershipValidation": "NOT_RUN_ADMIN_CREATED_TEST_IDENTITIES",
+  "settlementPayable": false,
+  "checks": [
+    {
+      "name": "password-rotated-platform",
+      "status": "PASS"
+    },
+    {
+      "name": "real-auth-login-platform",
+      "status": "PASS"
+    },
+    {
+      "name": "password-rotated-cooperative",
+      "status": "PASS"
+    },
+    {
+      "name": "real-auth-login-cooperative",
+      "status": "PASS"
+    },
+    {
+      "name": "password-rotated-operator",
+      "status": "PASS"
+    },
+    {
+      "name": "real-auth-login-operator",
+      "status": "PASS"
+    },
+    {
+      "name": "password-rotated-manager",
+      "status": "PASS"
+    },
+    {
+      "name": "real-auth-login-manager",
+      "status": "PASS"
+    },
+    {
+      "name": "password-rotated-farmer",
+      "status": "PASS"
+    },
+    {
+      "name": "real-auth-login-farmer",
+      "status": "PASS"
+    },
+    {
+      "name": "unapproved-account-blocked",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical-role-approval-cooperative",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical-role-approval-operator",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical-role-approval-manager",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical-role-approval-farmer",
+      "status": "PASS"
+    },
+    {
+      "name": "role-and-row-scope-platform",
+      "status": "PASS",
+      "farms": 54
+    },
+    {
+      "name": "role-and-row-scope-cooperative",
+      "status": "PASS",
+      "farms": 3
+    },
+    {
+      "name": "role-and-row-scope-operator",
+      "status": "PASS",
+      "farms": 3
+    },
+    {
+      "name": "role-and-row-scope-manager",
+      "status": "PASS",
+      "farms": 54
+    },
+    {
+      "name": "role-and-row-scope-farmer",
+      "status": "PASS",
+      "farms": 1
+    },
+    {
+      "name": "second-independent-farmer-session",
+      "status": "PASS"
+    },
+    {
+      "name": "farmer-request-shared-to-operator-and-manager",
+      "status": "PASS"
+    },
+    {
+      "name": "other-rmu-write-denied",
+      "status": "PASS"
+    },
+    {
+      "name": "case-to-approved-calendar-overlay-and-second-session",
+      "status": "PASS",
+      "caseId": "QA-1795960555424-CASE",
+      "plannedM3": 100
+    },
+    {
+      "name": "operator-self-approval-denied-and-bonus-unverified",
+      "status": "PASS"
+    },
+    {
+      "name": "independent-review-visible-with-private-evidence-redacted",
+      "status": "PASS"
+    },
+    {
+      "name": "cooperative-review-recorded-no-payment",
+      "status": "PASS"
+    },
+    {
+      "name": "case-resolved-across-five-real-auth-sessions",
+      "status": "PASS"
+    },
+    {
+      "name": "farmer-second-session-sees-completed-request",
+      "status": "PASS",
+      "deliveredM3": 100
+    },
+    {
+      "name": "app-notice-issued-delivered-acknowledged",
+      "status": "PASS",
+      "noticeId": "QA-1795960555424-NOTICE-app",
+      "physicalPrinting": false
+    },
+    {
+      "name": "paper-notice-issued-delivered-acknowledged",
+      "status": "PASS",
+      "noticeId": "QA-1795960555424-NOTICE-paper",
+      "physicalPrinting": false
+    },
+    {
+      "name": "original-published-plan-and-18-rmus-54-farms-preserved",
+      "status": "PASS"
+    }
+  ],
+  "lastError": null
+}

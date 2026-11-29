@@ -302,10 +302,14 @@ Châu Phú · An Giang 시범지역 참고 지도와 사진 기준 18개 RMU|B�
   const sourceNodes=new WeakMap(),sourceAttrs=new WeakMap();let observer,started=false;
   function displayName(value){return String(value||'').replace(/^\[시범\]\s*(RMU-\d+) 농가 ([A-C])$/,(_,id,slot)=>language==='ko'?`[시범] ${id} 농가 ${slot}`:language==='vi'?`[Thí điểm] ${id} Nông hộ ${slot}`:`[Demo] ${id} Farm ${slot}`);}
   function translateText(value){
+    if(typeof value!=='string')return value;
+    // Presentation only: missing crop-age metadata is not a numeric range.
+    value=value.replace(/null~null일차/g,language==='vi'?'Chưa có tuổi cây':language==='en'?'Crop age unavailable':'생육일 정보 없음');
     if(language==='ko'||!/[가-힣]/.test(value))return value;
     const trimmed=value.trim();let found=exact[trimmed];
     if(found)return value.replace(trimmed,found[language]);
     let text=displayName(value);
+    text=text.replace(/(\d+)주차/g,(_,n)=>language==='vi'?`Tuần ${n}`:`Week ${n}`);
     text=text.replace(/(\d+)개 구역에 농가 등록/g,(_,n)=>language==='vi'?`Nông hộ tại ${n} khu`:`Farms in ${n} areas`);
     if(!translationPattern){
       const escape=value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -331,7 +335,8 @@ Châu Phú · An Giang 시범지역 참고 지도와 사진 기준 18개 RMU|B�
       const saved=sourceNodes.get(node);const original=saved&&node.nodeValue===saved.last?saved.source:node.nodeValue;
       const next=translateText(original);sourceNodes.set(node,{source:original,last:next});if(next!==node.nodeValue)node.nodeValue=next;
     }
-    root.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(element=>{
+    [root,...root.querySelectorAll('[placeholder],[aria-label],[title],[alt]')].forEach(element=>{
+      if(typeof element.hasAttribute!=='function')return;
       let saved=sourceAttrs.get(element)||{};
       for(const attribute of ['placeholder','aria-label','title','alt']){
         if(!element.hasAttribute(attribute))continue;

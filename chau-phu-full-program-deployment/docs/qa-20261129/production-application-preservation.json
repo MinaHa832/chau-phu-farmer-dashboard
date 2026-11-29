@@ -1,0 +1,93 @@
+{
+  "checkedAt": "2026-11-29T15:05:11.532Z",
+  "project": "cjlvlwqurcrrqsdminap",
+  "scope": "Application-only logical recovery and additive migration rehearsal. Managed Auth credentials, managed Auth recovery, active sessions and external storage are not covered.",
+  "backupFile": "production-application-20261130.json",
+  "backupSha256": "1a5958365ff35252edfa041fb34256d164f3a98be49973a14c234fc7f0db43b1",
+  "capturedAt": "2026-11-29T15:02:58.618347+00:00",
+  "rmus": 18,
+  "additionalMigrations": [
+    {
+      "name": "202611290001_delivery_compliance.sql",
+      "sha256": "92b4feaf8382b71c942b45b59a2db605727ecf66eead68fdbe47739dd0b63882"
+    },
+    {
+      "name": "202611290002_risk_cases.sql",
+      "sha256": "4ddf79db973c82a511da57367932c2e59eac1ca2c4d3b13a9172cb6d196571bb"
+    },
+    {
+      "name": "202611290003_case_safety.sql",
+      "sha256": "dc7d113771155789436dd5d577052cf66713284d43212c41d372dd49a44e9a11"
+    },
+    {
+      "name": "202611290004_delivery_gate_read_model.sql",
+      "sha256": "653216a6fe3e44a965d06296bd26d1325160ef9c552dfce5b72fbf1c5d5c38e5"
+    }
+  ],
+  "existingRowsUnchanged": true,
+  "newTables": {
+    "mekong_delivery_checks": 0,
+    "mekong_delivery_approvals": 0,
+    "mekong_risk_cases": 0,
+    "mekong_case_safety": 0
+  },
+  "anonymousNewRpcDenied": true,
+  "result": "PASS",
+  "restoredTables": [
+    {
+      "name": "public.mekong_farms",
+      "count": 54
+    },
+    {
+      "name": "public.mekong_profiles",
+      "count": 1
+    },
+    {
+      "name": "public.mekong_items",
+      "count": 0
+    },
+    {
+      "name": "public.mekong_settings",
+      "count": 0
+    },
+    {
+      "name": "public.mekong_audit",
+      "count": 0
+    },
+    {
+      "name": "mekong_demo.mekong_farms",
+      "count": 54
+    },
+    {
+      "name": "mekong_demo.mekong_profiles",
+      "count": 92
+    },
+    {
+      "name": "mekong_demo.mekong_items",
+      "count": 2
+    },
+    {
+      "name": "mekong_demo.mekong_settings",
+      "count": 20
+    },
+    {
+      "name": "mekong_demo.mekong_audit",
+      "count": 44
+    }
+  ],
+  "productionMigration": {
+    "sourceCommit": "cfe1cc8f51f8d57eb53726c9c90a5e461b867cc5",
+    "appliedVia": "Supabase SQL Editor; CLI migration history not populated",
+    "completedAt": "2026-11-29T15:09:04.791462+00:00",
+    "existing10TablesByteEquivalentByOrderedJsonHash": true,
+    "existing12FunctionDefinitionsAndGrantsUnchanged": true,
+    "authUserCountUnchanged": true,
+    "all7RpcsInstalledAnonymousDeniedAuthenticatedAllowed": true,
+    "all4NewTablesRlsEnabledDirectInsertDenied": true,
+    "newTableRows": 0,
+    "farmCount": 54,
+    "rmuCount": 18,
+    "credentialsAndAuthTablesModified": false
+  },
+  "scopeLimitation": "Application logical backup and local PostgreSQL application restore only; no claim of full managed Supabase Auth or infrastructure disaster recovery. These additive migrations leave existing Auth and app records untouched."
+}

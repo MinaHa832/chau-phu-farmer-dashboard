@@ -1,0 +1,62 @@
+{
+  "environment": "isolated-staging",
+  "method": "original local web app using real Supabase Auth sessions and database; no managed Auth stubs",
+  "physicalDevices": "NOT_VERIFIED_BY_AGENT",
+  "syntheticProtocolFixture": {
+    "week": "2026-11-30",
+    "requestM3": 100,
+    "plannedM3": 100,
+    "actualM3": 100,
+    "notAnAgronomicCalculationTest": true
+  },
+  "checks": [
+    {
+      "role": "farmer",
+      "page": "requests",
+      "scopeFarms": 1,
+      "status": "completed",
+      "actualM3": 100,
+      "caseStatus": "CLOSED"
+    },
+    {
+      "role": "farmer",
+      "page": "notices",
+      "acknowledgedCards": 2,
+      "appAndPaperShown": true,
+      "englishAlsoChecked": true
+    },
+    {
+      "role": "operator",
+      "page": "requests",
+      "scopeFarms": 3,
+      "status": "completed",
+      "actualM3": 100
+    },
+    {
+      "role": "manager",
+      "page": "requests",
+      "scopeFarms": 54,
+      "independentVerificationShown": true,
+      "compliance": "COMPLIANT"
+    },
+    {
+      "role": "cooperative",
+      "page": "notices",
+      "scopeFarms": 3,
+      "acknowledgedCards": 2,
+      "printButtonPresent": true
+    },
+    {
+      "role": "platform",
+      "page": "accounts",
+      "scopeFarms": 54,
+      "approvedAccounts": 5,
+      "vietnameseAlsoChecked": true
+    }
+  ],
+  "observedLimitations": [
+    "Full 54-farm map/account views caused two browser-control waits to expire before subsequent snapshots confirmed correct loading.",
+    "Synthetic protocol plan is one week, not a freshly computed 16-week demand scenario; demand-derived request defaults can therefore differ from this manually approved fixture.",
+    "Print dialog and generated content were tested in the earlier local fixture, not physically printed in this run."
+  ]
+}

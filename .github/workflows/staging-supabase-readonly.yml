@@ -1,0 +1,31 @@
+name: Supabase staging read-only preflight
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging-schema-readonly:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'integration/mekong-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/mekong-final')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The team owner must configure required reviewers before placing secrets here.
+    environment: staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL read-only client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Validate the isolated staging database without mutations
+        env:
+          PGDATABASE: ${{ secrets.STAGING_DATABASE_URL }}
+          PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=15000'
+          PGCONNECT_TIMEOUT: '12'
+          PGSSLMODE: require
+        run: |
+          test -n "$PGDATABASE"
+          psql -X -q -f chau-phu-full-program-deployment/scripts/staging-db-readonly.sql

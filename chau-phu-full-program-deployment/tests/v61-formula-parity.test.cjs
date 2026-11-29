@@ -1,0 +1,11 @@
+const assert=require('assert');const {calculate,parse}=require('../formula-engine.js');
+const formula={expression:'C0 - C1',inputSchema:{C0:{unit:'VND'},C1:{unit:'VND'}},outputUnit:'VND'};
+assert.equal(calculate(formula,{C0:100,C1:60}),40);
+assert.equal(calculate(formula,{C0:0,C1:0}),0);
+assert.equal(calculate(formula,{C0:20,C1:60}),-40);
+assert.throws(()=>calculate(formula,{C0:1}));
+assert.throws(()=>calculate({...formula,inputSchema:{C0:{unit:'VND'},C1:{unit:'m3'}}},{C0:1,C1:2}));
+assert.throws(()=>parse('C0;alert(1)',['C0']));
+assert.throws(()=>calculate({expression:'C0 / C1',inputSchema:{C0:{unit:'VND'},C1:{unit:'1'}},outputUnit:'VND'},{C0:1,C1:0}));
+assert.equal(calculate({expression:'C0 * C1',inputSchema:{C0:{unit:'VND'},C1:{unit:'1'}},outputUnit:'VND'},{C0:5,C1:2}),10);
+console.log('PASS formula: sample, zero, negative, missing, units, disallowed code, division by zero, dimensionless multiplier');

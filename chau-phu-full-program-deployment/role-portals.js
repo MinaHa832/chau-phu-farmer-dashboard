@@ -14,6 +14,7 @@
   const ICONS = {home:'⌂',notices:'✉',watermodel:'∿',sources:'◉',setup:'◫',map:'◇',schedule:'▦',algorithm:'≋',water:'≈',weather:'☀',requests:'▤',reports:'⚑',benefits:'₫',calendar:'▦',data:'◉',accounts:'♙'};
   let role = 'entry', page = '', farmId = read('mekong-suksuk.farmer-demo-farm.v1'), rmu = read('mekong-suksuk.pump-rmu.v1') || 'RMU-01';
   let weekIndex = 0, coreRouting = false, initialized = false, rendering = false;
+  let entryStage = 'choice', detailFarmId = '';
   const t = key => window.MekongI18n.t(key);
   const lang = () => window.MekongI18n.language;
   const fmt = value => new Intl.NumberFormat(lang()==='vi'?'vi-VN':lang()==='en'?'en-GB':'ko-KR',{maximumFractionDigits:1}).format(Number(value)||0);
@@ -53,9 +54,21 @@
   function renderEntry() {
     const entry = $('portalEntry');
     if(!entry) return;
+    const labels = {
+      ko:{operatorGate:'운영자',operatorHelp:'담당 업무를 선택하거나 승인된 계정으로 로그인합니다.',back:'처음으로',staffHelp:'운영 역할 선택 · 실제 접근권한은 서버에서 확인',demo:'시연 화면에서만 역할을 선택합니다. Supabase 접속은 승인된 계정 역할로 제한됩니다.'},
+      vi:{operatorGate:'Nhân viên vận hành',operatorHelp:'Chọn nhiệm vụ hoặc đăng nhập bằng tài khoản đã được phê duyệt.',back:'Quay lại',staffHelp:'Chọn vai trò; quyền thực tế do máy chủ xác minh',demo:'Vai trò mẫu không thay thế đăng nhập Supabase.'},
+      en:{operatorGate:'Operations',operatorHelp:'Choose your duties or sign in with an approved account.',back:'Back',staffHelp:'Choose a role; real permissions are enforced by the server',demo:'Demo role choices do not bypass Supabase authentication.'}
+    }[lang()] || {
+      operatorGate:'운영자',operatorHelp:'담당 업무를 선택하거나 승인된 계정으로 로그인합니다.',back:'처음으로',staffHelp:'운영 역할 선택',demo:'시연'
+    };
+    const roleCard = (key, icon) => '<a class="portal-role-card role-'+key+'" data-enter-role="'+key+'" href="?role='+key+'"><span class="portal-role-icon" aria-hidden="true">'+icon+'</span><h2>'+esc(t(key))+'</h2><p>'+esc(t(key+'Description'))+'</p><span class="portal-role-features">'+esc(t(key+'Features'))+'</span><span class="portal-enter-label">'+esc(t('enter'))+'</span></a>';
+    const cards=entryStage==='operators'
+      ? ['cooperative','operator','platform','manager'].map((key,i)=>roleCard(key,['◫','≈','♙','◇'][i])).join('')
+      : roleCard('farmer','♧')+'<button class="portal-role-card role-operations-gate" type="button" data-entry-operators><span class="portal-role-icon" aria-hidden="true">◫</span><h2>'+esc(labels.operatorGate)+'</h2><p>'+esc(labels.operatorHelp)+'</p><span class="portal-role-features">'+esc(labels.demo)+'</span><span class="portal-enter-label">'+esc(t('enter'))+'</span></button>';
+    const back=entryStage==='operators'?'<button type="button" class="btn btn-secondary" data-entry-back>'+esc(labels.back)+'</button><p>'+esc(labels.staffHelp)+'</p>':'';
     entry.innerHTML = `<header class="portal-entry-header"><a class="portal-wordmark" href="./">MEKONG <span>WATER LAB</span></a>${languageSelect('portalEntryLanguage')}</header>
-      <div class="portal-entry-intro"><span class="portal-kicker">CHÂU PHÚ · AN GIANG</span><h1>${t('entryTitle')}</h1><p>${t('entryDescription')}</p></div>
-      <div class="portal-role-grid">${['farmer','cooperative','operator','platform','manager'].map((key,i)=>`<a class="portal-role-card role-${key}" data-enter-role="${key}" href="?role=${key}"><span class="portal-role-icon" aria-hidden="true">${['♧','◫','≈','♙','◇'][i]}</span><h2>${t(key)}</h2><p>${t(key+'Description')}</p><span class="portal-role-features">${t(key+'Features')}</span><span class="portal-enter-label">${t('enter')}</span></a>`).join('')}</div>
+      <div class="portal-entry-intro"><span class="portal-kicker">CHÂU PHÚ · AN GIANG</span><h1>${t('entryTitle')}</h1><p>${t('entryDescription')}</p>${back}</div>
+      <div class="portal-role-grid" data-entry-stage="${entryStage}">${cards}</div>
       <div class="portal-entry-footer"><div><b>18</b><span>RMU</span><i></i><b>54</b><span>${t('pilotFarms')}</span><i></i><b>3</b><span>${t('farmsPerRmu')}</span></div><p>${t('demoAccess')}</p></div>`;
   }
   function heading(id, title, description) {
@@ -187,6 +200,8 @@
       if(page==='requests'&&role==='farmer')prefillRequest();
     }
     $('breadcrumb').textContent=labelFor(page);renderNavigation();renderContext();applyScope();
+    // Role portal capture handlers stop click propagation: refresh V61 within navigation itself.
+    window.MekongV61Parity?.render?.();
     if(focus&&page!=='algorithm')window.scrollTo({top:0,behavior:'instant'});
     window.MekongI18n.translate();
   }
@@ -206,7 +221,9 @@
   }
   function showEntry() {
     if(window.MekongCloud?.enabled){window.MekongCloud.showGate();return;}
-    role='entry';page='';history.replaceState(null,'',location.pathname);document.body.dataset.portalRole='entry';$('portalEntry').hidden=false;renderEntry();
+    // Clear only a disabled cloud gate's presentation state; live authentication is untouched.
+    if(window.MekongCloud?.ready){document.body.dataset.cloudGate='false';const gate=$('cloudGate');if(gate)gate.hidden=true;}
+    role='entry';page='';entryStage='choice';history.replaceState(null,'',location.pathname);document.body.dataset.portalRole='entry';$('portalEntry').hidden=false;renderEntry();
     requestAnimationFrame(()=>$('portalEntry').querySelector('[data-enter-role]')?.focus());
   }
   function datePlus(date,days){if(!date)return '';const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
@@ -236,8 +253,9 @@
     const max=Math.max(1,total('requestM3'),total('plannedM3'),total('actualM3'));
     $('portalScheduleChart').innerHTML=[['plannedIntake','requestM3'],['allocated','plannedM3'],['delivered','actualM3']].map(([key,field])=>`<div><span>${t(key)}</span><div class="portal-volume-track"><i class="${field}" style="width:${total(field)/max*100}%"></i></div><b>${rows.some(x=>x[field]!==null)?fmt(total(field))+' m³':'—'}</b></div>`).join('');
     const date=weeks[weekIndex]?.startDate;
-    $('portalScheduleTable').innerHTML=`<table class="portal-schedule-table"><thead><tr>${['farm','rmu','schedulePeriod','plannedIntake','allocated','delivered','processing','action'].map(key=>`<th>${t(key)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row=>`<tr data-portal-schedule-farm="${esc(row.farm.id)}"><td><strong>${esc(window.MekongI18n.displayName(row.farm.name))}</strong><small>${t(row.farm.crop)} · ${fmt(row.farm.area)} ha</small></td><td>${esc(row.farm.rmu||t('unassigned'))}</td><td>${esc(date||'—')}<small>${esc(datePlus(date,6))}</small></td><td>${row.requestM3===null?t('pending'):fmt(row.requestM3)}</td><td>${row.plannedM3===null?t('pending'):fmt(row.plannedM3)}</td><td>${row.actualM3===null?t('notRecorded'):fmt(row.actualM3)}</td><td><span class="portal-status status-${row.status}">${t('status_'+row.status)}</span></td><td><button type="button" class="btn btn-secondary btn-small" data-schedule-request="${esc(row.farm.id)}">${t(role==='farmer'?'request':['operator','platform'].includes(role)?'recordDelivery':'processing')}</button></td></tr>`).join(''):`<tr><td colspan="8">${t('noFarms')}</td></tr>`}</tbody></table>`;
+    $('portalScheduleTable').innerHTML=`<table class="portal-schedule-table"><thead><tr>${['farm','rmu','schedulePeriod','plannedIntake','allocated','delivered','processing','action'].map(key=>`<th>${t(key)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row=>`<tr data-portal-schedule-farm="${esc(row.farm.id)}"><td><strong>${esc(window.MekongI18n.displayName(row.farm.name))}</strong><small>${t(row.farm.crop)} · ${fmt(row.farm.area)} ha</small></td><td>${esc(row.farm.rmu||t('unassigned'))}</td><td>${esc(date||'—')}<small>${esc(datePlus(date,6))}</small></td><td>${row.requestM3===null?t('pending'):fmt(row.requestM3)}</td><td>${row.plannedM3===null?t('pending'):fmt(row.plannedM3)}</td><td>${row.actualM3===null?t('notRecorded'):fmt(row.actualM3)}</td><td><span class="portal-status status-${row.status}">${t('status_'+row.status)}</span></td><td><button type="button" class="btn btn-secondary btn-small" data-awd-detail-farm="${esc(row.farm.id)}">${lang()==='vi'?'Chi tiết AWD':lang()==='en'?'AWD daily':'AWD 일별 상세'}</button> <button type="button" class="btn btn-secondary btn-small" data-schedule-request="${esc(row.farm.id)}">${t(role==='farmer'?'request':['operator','platform'].includes(role)?'recordDelivery':'processing')}</button></td></tr>`).join(''):`<tr><td colspan="8">${t('noFarms')}</td></tr>`}</tbody></table>`;
     $('portalScheduleNote').textContent=t('scheduleNote')+(window.MekongWeeklySupply?.isDemoMode()?' '+t('syntheticSupply'):'');
+    window.MekongAwdDaily?.render({rows,weekIndex,selectedFarmId:role==='farmer'?farmId:detailFarmId,language:lang()});
   }
   function prefillRequest(force=false) {
     const week=$('benefitRequestWeek');week.value=String(weekIndex+1);
@@ -285,14 +303,19 @@
   async function init() {
     if(initialized)return;
     ensureDom();initialized=true;
+    window.dispatchEvent(new CustomEvent('mekong:portal-dom-ready'));
     ensureSelection();renderEntry();
     document.addEventListener('click',event=>{
       const target=event.target.closest('button,[data-enter-role],[data-portal-page],[data-demo-scenario],[data-zone-id]');if(!target)return;
       if(target.id==='cancelEdit'&&window.MekongCloud?.enabled&&role==='farmer'){event.preventDefault();event.stopImmediatePropagation();window.__MEKONG_TEST__.editFarm(farmId);return;}
+      if(target.hasAttribute('data-entry-operators')){event.preventDefault();entryStage='operators';renderEntry();return;}
+      if(target.hasAttribute('data-entry-back')){event.preventDefault();entryStage='choice';renderEntry();return;}
       if(target.dataset.enterRole){event.preventDefault();enter(target.dataset.enterRole);return;}
       if(target.hasAttribute('data-switch-role')){if(window.MekongCloud?.enabled)window.MekongCloud.logout();else showEntry();return;}
       if(target.dataset.portalPage){event.preventDefault();event.stopImmediatePropagation();navigate(target.dataset.portalPage);return;}
       if(target.hasAttribute('data-demo-scenario')){event.preventDefault();window.__MEKONG_TEST__.loadAllocationDemo(true);navigate('algorithm');return;}
+      if(target.dataset.calendarDayFarm){event.preventDefault();const f=farms().find(x=>String(x.id)===String(target.dataset.calendarDayFarm));if(!f||!allows({farmId:f.id,rmu:f.rmu}))return;detailFarmId=String(f.id);weekIndex=Math.max(0,Math.min(15,Number(target.dataset.calendarDayWeek)||0));navigate('schedule');return;}
+      if(target.dataset.awdDetailFarm){event.preventDefault();detailFarmId=String(target.dataset.awdDetailFarm);if(!scopeFarms(farms()).some(f=>String(f.id)===detailFarmId))return;renderSchedule();$('portalAwdDaily')?.scrollIntoView({block:'nearest'});return;}
       if(target.dataset.scheduleRequest){
         if(role==='farmer')farmId=target.dataset.scheduleRequest;
         $('benefitOpsWeek').value=String(weekIndex+1);
@@ -324,5 +347,5 @@
     }
     const params=new URLSearchParams(location.search),requested=window.MekongWorkspace?.normalizeRole(params.get('role'),params.get('actor'))||params.get('role');if(MENUS[requested]){enter(requested);if(requested==='platform'&&params.get('scenario')==='demo')window.__MEKONG_TEST__.loadAllocationDemo(true);if(params.get('page'))navigate(params.get('page'));}else showEntry();
   }
-  window.MekongPortal={menus:MENUS,filterForRole,recordAllowed,init,route,navigate,scopeFarms,allows,afterBenefitRender,refresh:refreshDisplays,get role(){return role;},acceptSession(p){farmId=String(p.farmId||'');rmu=p.rmu||rmu;if(role!==p.role){enter(p.role);const requested=new URLSearchParams(location.search).get('page');if(requested)navigate(requested);if(p.role==='farmer'&&farms()[0]){window.__MEKONG_TEST__.editFarm(farms()[0].id);navigate(requested||'home');}}else refreshDisplays();},lockSession(){role='entry';page='';document.body.dataset.portalRole='entry';},selectFarm(id){if(window.MekongCloud?.enabled&&String(id)!==String(window.MekongCloud.profile?.farmId))return;farmId=String(id);save('mekong-suksuk.farmer-demo-farm.v1',farmId);},get farmId(){return farmId;},get rmu(){return scopeRmu();}};
+  window.MekongPortal={menus:MENUS,renderEntry,showEntry,filterForRole,recordAllowed,init,route,navigate,scopeFarms,allows,afterBenefitRender,refresh:refreshDisplays,get role(){return role;},acceptSession(p){farmId=String(p.farmId||'');rmu=p.rmu||rmu;if(role!==p.role){enter(p.role);const requested=new URLSearchParams(location.search).get('page');if(requested)navigate(requested);if(p.role==='farmer'&&farms()[0]){window.__MEKONG_TEST__.editFarm(farms()[0].id);navigate(requested||'home');}}else refreshDisplays();},lockSession(){role='entry';page='';document.body.dataset.portalRole='entry';},selectFarm(id){if(window.MekongCloud?.enabled&&String(id)!==String(window.MekongCloud.profile?.farmId))return;farmId=String(id);save('mekong-suksuk.farmer-demo-farm.v1',farmId);},get farmId(){return farmId;},get rmu(){return scopeRmu();}};
 })();

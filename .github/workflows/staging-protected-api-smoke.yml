@@ -1,0 +1,48 @@
+name: Protected staging API verification
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: 'Reviewed HTTPS *.vercel.app Preview base URL'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  authenticated-preview:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'integration/mekong-final') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/integration/mekong-final')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    # Repository owner must create 'staging' environment with required reviewers
+    # before running. Environment-scoped secret never reaches pull_request jobs.
+    environment: staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Validate selected URL and protected bypass availability
+        env:
+          MEKONG_PREVIEW_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_url || 'https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app/' }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          test -n "$VERCEL_AUTOMATION_BYPASS_SECRET"
+          node -e 'const u=new URL(process.env.MEKONG_PREVIEW_URL); if(u.protocol!=="https:"||!u.hostname.endsWith(".vercel.app")||u.pathname!=="/"||u.search||u.hash) process.exit(1)'
+      - name: Read-only protected staging API verification
+        working-directory: chau-phu-full-program-deployment
+        env:
+          MEKONG_PREVIEW_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_url || 'https://chau-phu-farmer-dashboard-git-integration-mekong-final-mekong3.vercel.app/' }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/preview-api-smoke.cjs
+      - name: Save redacted API results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: protected-preview-api-smoke
+          path: chau-phu-full-program-deployment/artifacts/preview-api-smoke.json
+          if-no-files-found: warn
+          retention-days: 7

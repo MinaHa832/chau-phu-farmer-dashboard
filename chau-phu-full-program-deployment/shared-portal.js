@@ -9,6 +9,7 @@
     demoBanner:['공용 시연 공간 · 가상 자료입니다. 실제 개인정보를 입력하지 마세요.','Không gian mẫu dùng chung · dữ liệu giả lập. Không nhập thông tin cá nhân thật.','Shared demo · fictional data. Do not enter real personal information.'], liveEntry:['실제 계정으로 로그인','Đăng nhập tài khoản thật','Sign in with a real account'], demoEntry:['이메일 없이 시연하기','Dùng bản mẫu không cần email','Try the demo without email'], switchDemo:['역할 바꾸기','Đổi vai trò','Switch role'], demoPlans:['공유 계획 관리','Quản lý kế hoạch chia sẻ','Shared plan management'],
     resend:['확인 메일 재전송','Gửi lại email xác nhận','Resend confirmation email'], EMAIL_UNCONFIRMED:['아직 이메일 확인이 완료되지 않았습니다. 확인 메일을 다시 받을 수 있습니다.','Email chưa được xác nhận. Bạn có thể yêu cầu gửi lại.','Your email is not confirmed yet. You can resend the confirmation.'],
     MAIL_UNAVAILABLE:['확인 메일을 보낼 수 없습니다. 관리자에게 메일 발송 연결 확인을 요청해 주세요.','Không gửi được email xác nhận. Nhờ quản trị viên kiểm tra dịch vụ gửi email.','Confirmation email is unavailable. Ask the administrator to check the email service.'], EMAIL_RATE_LIMITED:['메일 발송이 잠시 제한되었습니다. 잠시 기다린 뒤 한 번만 다시 요청해 주세요.','Tạm giới hạn gửi email. Vui lòng đợi rồi thử lại một lần.','Email sending is temporarily limited. Wait before trying once more.'], CONFIRM_LINK_INVALID:['확인 링크가 만료되었거나 유효하지 않습니다. 확인 메일을 다시 요청해 주세요.','Liên kết xác nhận đã hết hạn hoặc không hợp lệ. Yêu cầu email mới.','The confirmation link is expired or invalid. Request a new email.'],
+    authWorking:['계정 확인 중…','Đang xác minh tài khoản…','Checking account…'],
     signIn:['로그인','Đăng nhập','Sign in'], signUp:['계정 만들기','Tạo tài khoản','Create account'], email:['이메일','Email','Email'], password:['비밀번호','Mật khẩu','Password'], name:['이름','Họ tên','Name'],
     loginTitle:['내 계정으로 접속하기','Truy cập bằng tài khoản của bạn','Access your workspace'], loginHelp:['승인된 역할과 담당 농가·RMU로 연결됩니다.','Truy cập theo vai trò và nông hộ/RMU được phê duyệt.','Your approved role and farm/RMU determine access.'],
     approval:['관리자 승인 대기','Đang chờ quản trị viên phê duyệt','Awaiting administrator approval'], approvalHelp:['이메일 확인 후 관리자가 역할과 담당 농가·RMU를 배정해야 접속할 수 있습니다.','Sau khi xác nhận email, quản trị viên cần gán vai trò và nông hộ/RMU.','After email confirmation, an administrator must approve your role and assignment.'],
@@ -37,6 +38,7 @@
   const language=()=>window.MekongI18n?.language||'ko';
   const t=key=>(words[profile()?.demo?({accounts:'demoPlans',accountsDescription:'publishHelp',lockedRole:'demoAccess',signOut:'switchDemo'}[key]||key):key]||words.error)[{ko:0,vi:1,en:2}[language()]];
   let active=false, ready=false, snapshot=null, fingerprint='', editingRole='farmer', formMode='login';
+  let gateStage='choice';
   let workspace='live', entryMode='demo', demoAvailable=false, demoRmu='RMU-01', demoFarm='B', authEmail='';
   let mutating=false, fetching=false, generation=0, lastSync='', status='syncing', gateMessage='', pendingSnapshot=null;
   function profile(){return snapshot?.profile;}
@@ -60,8 +62,21 @@
     $('cloudGate').hidden=false;
     const p=profile(), demo=demoAvailable&&entryMode==='demo'&&!p;
     const actionWord=x=>x==='signup'?'signUp':x==='recover'?'recover':x==='resend'?'resend':'signIn';
-    $('cloudGate').innerHTML=`<div class="cloud-auth-card"><div class="cloud-wordmark">MEKONG WATER LAB</div><div class="cloud-languages">${['ko','vi','en'].map(x=>`<button type="button" data-cloud-language="${x}" aria-pressed="${language()===x}">${{ko:'한국어',vi:'Tiếng Việt',en:'English'}[x]}</button>`).join('')}</div><h1>${t(p?'approval':demo?'demoTitle':'loginTitle')}</h1><p>${t(p?'approvalHelp':demo?'demoHelp':'loginHelp')}</p>${!p?`<div class="cloud-role-options">${['farmer','cooperative','operator','platform','manager'].map(r=>`<button type="button" data-cloud-request-role="${r}" aria-pressed="${editingRole===r}">${window.MekongI18n.t(r)}</button>`).join('')}</div>`:''}${p?`<p><strong>${esc(p.email)}</strong></p><button type="button" class="btn btn-primary" data-cloud-refresh>${t('refresh')}</button><button type="button" class="btn btn-secondary" data-cloud-logout>${t('signOut')}</button>${demoAvailable?`<button type="button" class="btn btn-secondary" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}`:demo?demoControls():
-      `<form id="cloudAuthForm"><label>${t('email')}<input name="email" type="email" autocomplete="email" value="${esc(authEmail)}" required maxlength="254"></label>${formMode==='signup'?`<label>${t('name')}<input name="displayName" autocomplete="name" required maxlength="100"></label>`:''}${['recover','resend'].includes(formMode)?'':`<label>${t('password')}<input name="password" type="password" autocomplete="${formMode==='signup'?'new-password':'current-password'}" required ${formMode==='signup'?'minlength="12"':''} maxlength="128"></label>`}<button class="btn btn-primary" type="submit">${t(actionWord(formMode))}</button></form><div class="cloud-auth-links">${['login','signup','recover','resend'].filter(x=>x!==formMode).map(x=>`<button type="button" data-cloud-mode="${x}">${t(actionWord(x))}</button>`).join('')}${demoAvailable?`<button type="button" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}</div>`}<p id="cloudGateMessage" class="cloud-message" role="status" aria-live="polite">${esc(gateMessage)}</p></div>`;
+    $('cloudGate').innerHTML=`<div class="cloud-auth-card"><div class="cloud-wordmark">MEKONG WATER LAB</div><div class="cloud-languages">${['ko','vi','en'].map(x=>`<button type="button" data-cloud-language="${x}" aria-pressed="${language()===x}">${{ko:'한국어',vi:'Tiếng Việt',en:'English'}[x]}</button>`).join('')}</div><h1>${t(p?'approval':demo?'demoTitle':'loginTitle')}</h1><p>${t(p?'approvalHelp':demo?'demoHelp':'loginHelp')}</p><p id="cloudGateMessage" class="cloud-message" role="status" aria-live="polite" tabindex="-1">${esc(gateMessage)}</p>${!p?`<div class="cloud-role-options">${['farmer','cooperative','operator','platform','manager'].map(r=>`<button type="button" data-cloud-request-role="${r}" aria-pressed="${editingRole===r}">${window.MekongI18n.t(r)}</button>`).join('')}</div>`:''}${p?`<p><strong>${esc(p.email)}</strong></p><button type="button" class="btn btn-primary" data-cloud-refresh>${t('refresh')}</button><button type="button" class="btn btn-secondary" data-cloud-logout>${t('signOut')}</button>${demoAvailable?`<button type="button" class="btn btn-secondary" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}`:demo?demoControls():
+      `<form id="cloudAuthForm" method="post"><label>${t('email')}<input name="email" type="email" autocomplete="email" value="${esc(authEmail)}" required maxlength="254"></label>${formMode==='signup'?`<label>${t('name')}<input name="displayName" autocomplete="name" required maxlength="100"></label>`:''}${['recover','resend'].includes(formMode)?'':`<label>${t('password')}<input name="password" type="password" autocomplete="${formMode==='signup'?'new-password':'current-password'}" required ${formMode==='signup'?'minlength="12"':''} maxlength="128"></label>`}<button class="btn btn-primary" type="submit">${t(actionWord(formMode))}</button></form><div class="cloud-auth-links">${['login','signup','recover','resend'].filter(x=>x!==formMode).map(x=>`<button type="button" data-cloud-mode="${x}">${t(actionWord(x))}</button>`).join('')}${demoAvailable?`<button type="button" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}</div>`}</div>`;
+    // Presentation-only two-step gateway. Authentication and server role checks below are unchanged.
+    if(!p){
+      const txt={ko:{farmer:'농민',operations:'운영자',back:'뒤로',login:'승인된 계정으로 로그인',choose:'담당 역할을 선택하세요'},
+        vi:{farmer:'Nông dân',operations:'Vận hành',back:'Quay lại',login:'Đăng nhập tài khoản được duyệt',choose:'Chọn vai trò phụ trách'},
+        en:{farmer:'Farmer',operations:'Operations',back:'Back',login:'Sign in with an approved account',choose:'Select a staff role'}}[language()]||{};
+      const area=$('cloudGate').querySelector('.cloud-role-options');
+      if(area){
+        if(gateStage==='choice')area.innerHTML='<button type="button" data-cloud-stage="farmer">'+txt.farmer+'</button><button type="button" data-cloud-stage="operations">'+txt.operations+'</button>';
+        else if(gateStage==='operators')area.innerHTML='<button type="button" data-cloud-stage="back">'+txt.back+'</button><p>'+txt.choose+'</p>'+['cooperative','operator','platform','manager'].map(key=>'<button type="button" data-cloud-request-role="'+key+'">'+window.MekongI18n.t(key)+'</button>').join('')+'<button type="button" data-cloud-stage="login">'+txt.login+'</button>';
+        else area.innerHTML='<button type="button" data-cloud-stage="back">'+txt.back+'</button><span role="status">'+window.MekongI18n.t(editingRole)+'</span>';
+      }
+      if(gateStage!=='selected')$('cloudGate').querySelectorAll('form,.cloud-auth-links,.cloud-demo-notice').forEach(el=>el.hidden=true);
+    }
   }
   function statusBar() {
     if(!$('cloudStatus'))return;
@@ -141,6 +156,8 @@
   }
   async function authSubmit(event) {
     event.preventDefault();const button=event.target.querySelector('button[type=submit]');button.disabled=true;
+    const buttonLabel=button.textContent;button.textContent=t('authWorking');button.setAttribute('aria-busy','true');
+    $('cloudGateMessage').textContent='';
     const data=Object.fromEntries(new FormData(event.target));data.requestedRole=editingRole;authEmail=data.email||authEmail;
     try {
       if(formMode==='password') {await api('/api/session?action=password',{password:data.password});formMode='login';gateMessage=t('savedPassword');$('cloudPasswordReset')?.remove();await refresh({force:true});return;}
@@ -148,7 +165,7 @@
       event.target.reset();gateMessage=formMode==='login'?'':t('checkEmail');
       if(formMode==='login'){workspace='live';await refresh({force:true});announceAuth();}else {if(formMode==='signup')formMode='resend';showGate();}
     }catch(e){gateMessage=message(e);if(e.code==='EMAIL_UNCONFIRMED'){formMode='resend';showGate();}else $('cloudGateMessage').textContent=gateMessage;}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;button.textContent=buttonLabel;button.removeAttribute('aria-busy');if(gateMessage)$('cloudGateMessage')?.focus();}
   }
   function renderAdmin() {
     const root=$('portalAccountsContent');if(!root||profile()?.role!=='platform')return;
@@ -186,8 +203,17 @@
     const bar=document.createElement('div');bar.id='cloudStatus';bar.className='cloud-status';bar.hidden=true;bar.innerHTML='<span id="cloudStatusText" role="status" aria-live="polite"></span><button id="cloudRefresh" type="button" data-cloud-refresh></button><button id="cloudLogout" type="button" data-cloud-logout></button>';$('content').prepend(bar);
     document.addEventListener('submit',e=>{if(e.target.id==='cloudAuthForm')authSubmit(e);if(e.target.id==='cloudDemoForm')demoSubmit(e);});
     document.addEventListener('click',e=>{
+      const stage=e.target.closest('[data-cloud-stage]');
+      if(stage){
+        const next=stage.dataset.cloudStage;
+        if(next==='operations')gateStage='operators';
+        else if(next==='farmer'){editingRole='farmer';gateStage='selected';}
+        else if(next==='login'){editingRole='operator';entryMode='live';workspace='live';gateStage='selected';}
+        else if(next==='back')gateStage=gateStage==='selected'&&editingRole!=='farmer'?'operators':'choice';
+        showGate();return;
+      }
       const node=e.target.closest('[data-cloud-language],[data-cloud-mode],[data-cloud-refresh],[data-cloud-logout],[data-cloud-entry]');
-      const roleButton=e.target.closest('[data-cloud-request-role]');if(roleButton){editingRole=roleButton.dataset.cloudRequestRole;showGate();return;}
+      const roleButton=e.target.closest('[data-cloud-request-role]');if(roleButton){editingRole=roleButton.dataset.cloudRequestRole;gateStage='selected';showGate();return;}
       if(node?.dataset.cloudLanguage){window.MekongI18n.setLanguage(node.dataset.cloudLanguage);return;}
       if(node?.dataset.cloudMode){formMode=node.dataset.cloudMode;gateMessage='';showGate();return;}
       if(node?.dataset.cloudEntry){

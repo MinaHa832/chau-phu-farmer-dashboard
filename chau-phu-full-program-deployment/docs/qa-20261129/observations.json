@@ -1,0 +1,58 @@
+{
+  "checkedAtUTC": "2026-11-29T12:33:51.441Z",
+  "productionCommit": "f6c742a11c2b01bf5ee41c8648cb4da50ef82984",
+  "sourceType": "Google Sheets mirror; not a direct sensor connection",
+  "stations": [
+    {
+      "stationId": "039801",
+      "name": "Chau Doc",
+      "waterLevel_m": "0.741",
+      "lastStatus": "NORMAL",
+      "lastMeasurement_local": "2026-11-29T19:15:00",
+      "sourceRetrievedAt_local": "2026-11-29T21:29:49+09:00"
+    },
+    {
+      "stationId": "019803",
+      "name": "Tan Chau",
+      "waterLevel_m": "0.72",
+      "lastStatus": "NORMAL",
+      "lastMeasurement_local": "2026-11-29T19:15:00",
+      "sourceRetrievedAt_local": "2026-11-29T21:29:49+09:00"
+    },
+    {
+      "stationId": "980601",
+      "name": "Vam Nao",
+      "waterLevel_m": "",
+      "lastStatus": "NODATA",
+      "lastMeasurement_local": "",
+      "sourceRetrievedAt_local": "2026-11-29T21:29:49+09:00"
+    }
+  ],
+  "historyRecords": 4644,
+  "historyFetchedAt": "2026-11-29T12:33:52.229Z",
+  "weatherHistory": {
+    "source": "Open-Meteo Historical Weather API",
+    "archiveStart": "2026-11-22",
+    "archiveEnd": "2026-11-28",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "weatherForecast": "Initial schema GET 200; two later production GETs 502 weather_connection_failed. Direct Open-Meteo GET 200 (2026-11-29T19:30 Asia/Ho_Chi_Minh). Not resolved or declared reliable.",
+  "historyByStation": {
+    "039801": {
+      "records": 2323,
+      "firstObservation": "2026-11-04T11:00:00+07:00",
+      "latestObservation": "2026-11-29T19:15:00"
+    },
+    "019803": {
+      "records": 2321,
+      "firstObservation": "2026-11-04T11:00:00+07:00",
+      "latestObservation": "2026-11-29T19:15:00"
+    }
+  },
+  "lastWeatherCheck": {
+    "checkedAt": "2026-11-29T13:06:49.669Z",
+    "http": 200,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "currentTime": "2026-11-29T20:00"
+  }
+}

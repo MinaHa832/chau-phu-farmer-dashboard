@@ -14,6 +14,8 @@ body[data-cloud-gate="true"] #app,body[data-cloud-gate="true"] #portalEntry {dis
 .cloud-demo-identity {overflow-wrap:anywhere;font-size:14px}
 .cloud-auth-card .btn {margin:8px 10px 0 0}.cloud-auth-card form .btn {width:100%}
 .cloud-message {font-size:14px;line-height:1.6;min-height:1.5em;overflow-wrap:anywhere}
+#cloudGateMessage:empty {display:none}
+#cloudGateMessage:not(:empty) {padding:12px 14px;border:1px solid #dfba76;border-radius:9px;background:#fff6df;color:#61450e;margin:16px 0}
 .cloud-status {display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:0 0 20px;padding:12px 18px;background:#e7f3e9;border:1px solid #cfe0d2;border-radius:12px;font-size:13px}
 .cloud-status span {flex:1}.cloud-status[data-status="offline"],.cloud-status[data-status="updates"] {background:#fff3dd;border-color:#ebd39e}
 .cloud-publish {margin-bottom:24px}.cloud-publish p {line-height:1.7}
