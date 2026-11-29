@@ -1,0 +1,110 @@
+name: V61 functional parity and protected-core checks
+on:
+  pull_request:
+    branches:
+      - main
+concurrency:
+  group: v61-parity-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Verify and extract original V61 ZIP for reference tests only
+        shell: bash
+        run: |
+          git fetch --depth=1 origin 'refs/heads/소원-화면-구현:refs/remotes/origin/v61-source'
+          git show 'refs/remotes/origin/v61-source:chau-phu-full-program-deployment/mekong-v61-awd-settlement.zip' >/tmp/v61-original.zip
+          mkdir -p /tmp/v61-source
+          python3 - <<'PY'
+          import os,zipfile
+          z=zipfile.ZipFile('/tmp/v61-original.zip')
+          assert z.testzip() is None, 'Corrupt source ZIP'
+          expected={'index.html','v61.js','role-gateway.js','settlement-demo.js','formula-engine.js',
+                    'test-awd-compute.cjs','test-settlement-demo.cjs','test-gateway.cjs',
+                    'test-layers.cjs','test-v61.cjs','test-formula.cjs'}
+          names={os.path.basename(i.filename) for i in z.infolist() if not i.is_dir()}
+          assert expected <= names, f'Missing original reference files: {expected-names}'
+          for item in z.infolist():
+            if item.filename in expected and item.file_size<10000000:
+              with open('/tmp/v61-source/'+item.filename,'wb') as f:f.write(z.read(item))
+          print('Source ZIP verified: original HTML + 4 JS + 6 test files')
+          PY
+      - name: Inspect current AWD daily and calendar seams
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          text=open('chau-phu-full-program-deployment/index.html',encoding='utf-8').read()
+          for name in ('dailyProfile','computeWeek','renderCalendar','renderWeekCell','calendarTable'):
+            patterns=[f'function {name}(',f'function {name} ',f'const {name}=']
+            hit=next((text.find(p) for p in patterns if text.find(p)>=0),-1)
+            print('===CURRENT',name,'offset',hit)
+            if hit>=0:
+              print(text[max(0,hit-300):hit+9500])
+          print('=== global TEST export context')
+          for m in list(re.finditer(r'window\\.__MEKONG_TEST__',text))[-4:]:print(text[m.start()-450:m.start()+1500])
+          PY
+      - name: Run unchanged V61 reference tests
+        working-directory: /tmp/v61-source
+        run: node --test test-*.cjs
+      - name: Run main and integration tests
+        working-directory: chau-phu-full-program-deployment
+        run: |
+          npm ci
+          npm test
+      - name: Verify new JS syntax and protected main parity
+        shell: bash
+        run: |
+          cd chau-phu-full-program-deployment
+          node --check benefit-settlement.js
+          node --check formula-engine.js
+          node --check v61-supervision.js
+          node --check v61-formula-registry.js
+          node --check v61-parity-ui.js
+          node --check awd-daily-view.js
+          cd ..
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          node chau-phu-full-program-deployment/scripts/v61-check-protected.cjs
+          # Re-run the exact scoped daily patch against pristine main, then byte-compare.
+          mkdir -p /tmp/v61-main-parity/scripts
+          git show origin/main:chau-phu-full-program-deployment/index.html > /tmp/v61-main-parity/index.html
+          cp chau-phu-full-program-deployment/scripts/v61-daily-backfill.cjs /tmp/v61-main-parity/scripts/
+          node /tmp/v61-main-parity/scripts/v61-daily-backfill.cjs
+          cmp /tmp/v61-main-parity/index.html chau-phu-full-program-deployment/index.html
+          git diff --exit-code origin/main HEAD -- \
+            chau-phu-full-program-deployment/water-flow.js \
+            chau-phu-full-program-deployment/weekly-supply.js \
+            chau-phu-full-program-deployment/api \
+            chau-phu-full-program-deployment/supabase/migrations \
+            chau-phu-full-program-deployment/data
+
+  browser:
+    needs: parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium browser test runner
+        working-directory: chau-phu-full-program-deployment
+        run: |
+          npm ci
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run actual-browser role and AWD UI flows (local demo; auth-status stubbed)
+        working-directory: chau-phu-full-program-deployment
+        shell: bash
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/mekong-browser-http.log 2>&1 &
+          echo $! >/tmp/mekong-http.pid
+          node tests/e2e-v61.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v61-browser-evidence
+          path: chau-phu-full-program-deployment/e2e-results/
+          if-no-files-found: ignore

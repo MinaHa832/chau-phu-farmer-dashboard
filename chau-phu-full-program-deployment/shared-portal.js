@@ -37,6 +37,7 @@
   const language=()=>window.MekongI18n?.language||'ko';
   const t=key=>(words[profile()?.demo?({accounts:'demoPlans',accountsDescription:'publishHelp',lockedRole:'demoAccess',signOut:'switchDemo'}[key]||key):key]||words.error)[{ko:0,vi:1,en:2}[language()]];
   let active=false, ready=false, snapshot=null, fingerprint='', editingRole='farmer', formMode='login';
+  let gateStage='choice';
   let workspace='live', entryMode='demo', demoAvailable=false, demoRmu='RMU-01', demoFarm='B', authEmail='';
   let mutating=false, fetching=false, generation=0, lastSync='', status='syncing', gateMessage='', pendingSnapshot=null;
   function profile(){return snapshot?.profile;}
@@ -62,6 +63,19 @@
     const actionWord=x=>x==='signup'?'signUp':x==='recover'?'recover':x==='resend'?'resend':'signIn';
     $('cloudGate').innerHTML=`<div class="cloud-auth-card"><div class="cloud-wordmark">MEKONG WATER LAB</div><div class="cloud-languages">${['ko','vi','en'].map(x=>`<button type="button" data-cloud-language="${x}" aria-pressed="${language()===x}">${{ko:'한국어',vi:'Tiếng Việt',en:'English'}[x]}</button>`).join('')}</div><h1>${t(p?'approval':demo?'demoTitle':'loginTitle')}</h1><p>${t(p?'approvalHelp':demo?'demoHelp':'loginHelp')}</p>${!p?`<div class="cloud-role-options">${['farmer','cooperative','operator','platform','manager'].map(r=>`<button type="button" data-cloud-request-role="${r}" aria-pressed="${editingRole===r}">${window.MekongI18n.t(r)}</button>`).join('')}</div>`:''}${p?`<p><strong>${esc(p.email)}</strong></p><button type="button" class="btn btn-primary" data-cloud-refresh>${t('refresh')}</button><button type="button" class="btn btn-secondary" data-cloud-logout>${t('signOut')}</button>${demoAvailable?`<button type="button" class="btn btn-secondary" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}`:demo?demoControls():
       `<form id="cloudAuthForm"><label>${t('email')}<input name="email" type="email" autocomplete="email" value="${esc(authEmail)}" required maxlength="254"></label>${formMode==='signup'?`<label>${t('name')}<input name="displayName" autocomplete="name" required maxlength="100"></label>`:''}${['recover','resend'].includes(formMode)?'':`<label>${t('password')}<input name="password" type="password" autocomplete="${formMode==='signup'?'new-password':'current-password'}" required ${formMode==='signup'?'minlength="12"':''} maxlength="128"></label>`}<button class="btn btn-primary" type="submit">${t(actionWord(formMode))}</button></form><div class="cloud-auth-links">${['login','signup','recover','resend'].filter(x=>x!==formMode).map(x=>`<button type="button" data-cloud-mode="${x}">${t(actionWord(x))}</button>`).join('')}${demoAvailable?`<button type="button" data-cloud-entry="demo">${t('demoEntry')}</button>`:''}</div>`}<p id="cloudGateMessage" class="cloud-message" role="status" aria-live="polite">${esc(gateMessage)}</p></div>`;
+    // Presentation-only two-step gateway. Authentication and server role checks below are unchanged.
+    if(!p){
+      const txt={ko:{farmer:'농민',operations:'운영자',back:'뒤로',login:'승인된 계정으로 로그인',choose:'담당 역할을 선택하세요'},
+        vi:{farmer:'Nông dân',operations:'Vận hành',back:'Quay lại',login:'Đăng nhập tài khoản được duyệt',choose:'Chọn vai trò phụ trách'},
+        en:{farmer:'Farmer',operations:'Operations',back:'Back',login:'Sign in with an approved account',choose:'Select a staff role'}}[language()]||{};
+      const area=$('cloudGate').querySelector('.cloud-role-options');
+      if(area){
+        if(gateStage==='choice')area.innerHTML='<button type="button" data-cloud-stage="farmer">'+txt.farmer+'</button><button type="button" data-cloud-stage="operations">'+txt.operations+'</button>';
+        else if(gateStage==='operators')area.innerHTML='<button type="button" data-cloud-stage="back">'+txt.back+'</button><p>'+txt.choose+'</p>'+['cooperative','operator','platform','manager'].map(key=>'<button type="button" data-cloud-request-role="'+key+'">'+window.MekongI18n.t(key)+'</button>').join('')+'<button type="button" data-cloud-stage="login">'+txt.login+'</button>';
+        else area.innerHTML='<button type="button" data-cloud-stage="back">'+txt.back+'</button><span role="status">'+window.MekongI18n.t(editingRole)+'</span>';
+      }
+      if(gateStage!=='selected')$('cloudGate').querySelectorAll('form,.cloud-auth-links,.cloud-demo-notice').forEach(el=>el.hidden=true);
+    }
   }
   function statusBar() {
     if(!$('cloudStatus'))return;
@@ -186,8 +200,17 @@
     const bar=document.createElement('div');bar.id='cloudStatus';bar.className='cloud-status';bar.hidden=true;bar.innerHTML='<span id="cloudStatusText" role="status" aria-live="polite"></span><button id="cloudRefresh" type="button" data-cloud-refresh></button><button id="cloudLogout" type="button" data-cloud-logout></button>';$('content').prepend(bar);
     document.addEventListener('submit',e=>{if(e.target.id==='cloudAuthForm')authSubmit(e);if(e.target.id==='cloudDemoForm')demoSubmit(e);});
     document.addEventListener('click',e=>{
+      const stage=e.target.closest('[data-cloud-stage]');
+      if(stage){
+        const next=stage.dataset.cloudStage;
+        if(next==='operations')gateStage='operators';
+        else if(next==='farmer'){editingRole='farmer';gateStage='selected';}
+        else if(next==='login'){editingRole='operator';entryMode='live';workspace='live';gateStage='selected';}
+        else if(next==='back')gateStage=gateStage==='selected'&&editingRole!=='farmer'?'operators':'choice';
+        showGate();return;
+      }
       const node=e.target.closest('[data-cloud-language],[data-cloud-mode],[data-cloud-refresh],[data-cloud-logout],[data-cloud-entry]');
-      const roleButton=e.target.closest('[data-cloud-request-role]');if(roleButton){editingRole=roleButton.dataset.cloudRequestRole;showGate();return;}
+      const roleButton=e.target.closest('[data-cloud-request-role]');if(roleButton){editingRole=roleButton.dataset.cloudRequestRole;gateStage='selected';showGate();return;}
       if(node?.dataset.cloudLanguage){window.MekongI18n.setLanguage(node.dataset.cloudLanguage);return;}
       if(node?.dataset.cloudMode){formMode=node.dataset.cloudMode;gateMessage='';showGate();return;}
       if(node?.dataset.cloudEntry){
