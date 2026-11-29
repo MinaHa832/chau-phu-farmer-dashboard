@@ -1,0 +1,44 @@
+name: Water asset operator profiles validation
+on:
+  pull_request:
+    paths:
+      - 'chau-phu-full-program-deployment/data/demo-operator-*'
+      - 'chau-phu-full-program-deployment/data/demo-operator-avatars/**'
+      - 'chau-phu-full-program-deployment/data/demo-water-asset-assignments.json'
+      - 'chau-phu-full-program-deployment/asset-operator-profiles.*'
+      - 'chau-phu-full-program-deployment/water-asset-profile-model.js'
+      - 'chau-phu-full-program-deployment/tests/water-asset-*'
+      - 'chau-phu-full-program-deployment/workspace-features.js'
+      - '.github/workflows/water-asset-operator-profiles.yml'
+jobs:
+  chromium-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: chau-phu-full-program-deployment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: chau-phu-full-program-deployment/package-lock.json
+      - name: Install locked project dependencies
+        run: npm ci
+      - name: Validate all 54 ID mappings and 19 SVG assets
+        run: node --test tests/water-asset-operator-profiles.test.cjs
+      - name: Install isolated browser QA dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Farmer desktop / mobile / bilingual map QA
+        run: node --test tests/water-asset-profile-browser.cjs
+      - name: Upload real Chromium screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-water-asset-operator-browser-screenshots
+          path: chau-phu-full-program-deployment/artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 14
