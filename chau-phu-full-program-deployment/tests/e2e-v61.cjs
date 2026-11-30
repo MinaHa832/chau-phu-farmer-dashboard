@@ -41,10 +41,8 @@ async function run(){
    assert.ok(visibleCount>0,control+' initially has markers');
    await page.locator('#'+control).uncheck();
    assert.equal(await page.locator(markers).count(),0,control+' hides its markers');
-   assert.equal(await page.locator('#'+control).getAttribute('checked'),null,control+' serializes its off state');
    await page.locator('#'+control).check();
    assert.equal(await page.locator(markers).count(),visibleCount,control+' restores its markers');
-   assert.notEqual(await page.locator('#'+control).getAttribute('checked'),null,control+' serializes its on state');
   }
   const wanted=await page.evaluate(()=>window.__MEKONG_TEST__.farms.find(f=>f.crop==='rice'&&f.awd)?.id||window.__MEKONG_TEST__.farms[0].id);
   await page.selectOption('#portalFarmSelect',String(wanted));

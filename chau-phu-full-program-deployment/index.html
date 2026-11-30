@@ -1749,10 +1749,7 @@
       const flt=e.target.closest('[data-atlas-filter]');if(flt){filter=flt.dataset.atlasFilter;renderResources();return}
       const action=e.target.closest('[data-selected-farm-action]');if(action){farmAction(action.dataset.id,action.dataset.selectedFarmAction);return}
     });
-    ['layerCanals','layerFarms','layerZones','layerPumps','layerGates'].forEach(id=>el(id).addEventListener('change',event=>{
-      event.currentTarget.toggleAttribute('checked',event.currentTarget.checked);
-      drawMarkers();
-    }));
+    ['layerCanals','layerFarms','layerZones','layerPumps','layerGates'].forEach(id=>el(id).addEventListener('change',drawMarkers));
     el('rmuBoundaryOverlay').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-zone-id]')){e.preventDefault();selectZone(e.target.closest('[data-zone-id]').dataset.zoneId)}});
     el('atlasSearch').addEventListener('input',e=>{search=e.target.value.trim();renderResources()});
     el('atlasSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';search='';renderResources()}});
