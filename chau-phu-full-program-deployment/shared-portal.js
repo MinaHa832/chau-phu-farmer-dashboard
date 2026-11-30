@@ -142,7 +142,7 @@
   async function logout() {
     try {await api('/api/session?action='+(workspace==='demo'?'demo-logout':'logout'),{});}catch(e){gateMessage=message(e);showGate();return;}
     generation++;snapshot=null;fingerprint='';pendingSnapshot=null;if($('benefitNotice'))$('benefitNotice').textContent='';window.__MEKONG_TEST__.replaceSharedFarms([]);window.MekongBenefit.replaceSharedState({});
-    window.MekongPortal.lockSession();gateMessage='';showGate();statusBar();
+    window.MekongPortal.lockSession();gateStage='choice';gateMessage='';showGate();statusBar();
     announceAuth();
   }
   async function demoSubmit(event) {

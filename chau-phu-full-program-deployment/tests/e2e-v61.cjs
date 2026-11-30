@@ -29,6 +29,21 @@ async function run(){
   assert.equal(farms,54,'pilot farm count');
   let count=await page.evaluate(()=>new Set(window.__MEKONG_TEST__.farms.map(f=>f.rmu)).size);
   assert.equal(count,18,'pilot RMU count');
+  await page.locator('[data-portal-page="map"]:visible').first().click();
+  for(const [control,markers] of [
+   ['layerCanals','#atlasHotspots [data-resource-id]'],
+   ['layerFarms','#integratedMarkers [data-farm-id]'],
+   ['layerZones','#rmuBoundaryOverlay [data-zone-id]'],
+   ['layerPumps','#integratedMarkers .pump'],
+   ['layerGates','#integratedMarkers .gate']
+  ]){
+   const visibleCount=await page.locator(markers).count();
+   assert.ok(visibleCount>0,control+' initially has markers');
+   await page.locator('#'+control).uncheck();
+   assert.equal(await page.locator(markers).count(),0,control+' hides its markers');
+   await page.locator('#'+control).check();
+   assert.equal(await page.locator(markers).count(),visibleCount,control+' restores its markers');
+  }
   const wanted=await page.evaluate(()=>window.__MEKONG_TEST__.farms.find(f=>f.crop==='rice'&&f.awd)?.id||window.__MEKONG_TEST__.farms[0].id);
   await page.selectOption('#portalFarmSelect',String(wanted));
   await page.locator('[data-portal-page="schedule"]:visible').first().click();
@@ -92,7 +107,17 @@ async function run(){
   assert.ok(scroll.client>0&&scroll.scroll>=scroll.client,'mobile details must scroll');
   await page.screenshot({path:path.join(output,'mobile-awd.png'),fullPage:true});
   const cloud=await browser.newContext({viewport:{width:1280,height:800}});
-  await cloud.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,demoAvailable:true})}));
+  let demoSignedIn=false;
+  await cloud.route('**/api/session**',route=>{
+   const action=new URL(route.request().url()).searchParams.get('action');
+   if(action==='demo')demoSignedIn=true;
+   if(action==='demo-logout')demoSignedIn=false;
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,demoAvailable:true,demoSession:demoSignedIn})});
+  });
+  await cloud.route('**/api/shared**',route=>route.fulfill({status:demoSignedIn?200:401,contentType:'application/json',body:JSON.stringify(demoSignedIn?{
+   profile:{id:'e2e-demo-operator',role:'operator',approved:true,demo:true,rmu:'RMU-01'},
+   farms:[],items:[],accounts:[],planning:null,serverTime:'2026-11-30T00:00:00Z'
+  }:{error:'AUTH_REQUIRED'})}));
   const live=await cloud.newPage();
   await live.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   await live.locator('#cloudGate [data-cloud-stage="operations"]').waitFor({timeout:25000});
@@ -102,6 +127,15 @@ async function run(){
   await live.locator('#cloudGate [data-cloud-request-role="operator"]').click();
   await live.locator('#cloudAuthForm, #cloudDemoForm').first().waitFor();
   await live.screenshot({path:path.join(output,'supabase-gate-mocked.png')});
+  // Client routing regression only: a successful demo session exit must return
+  // to the farmer/operations choices, rather than the previous role's form.
+  await live.locator('#cloudDemoForm button[type="submit"]').click();
+  await live.locator('#cloudStatus').waitFor({state:'visible',timeout:20000});
+  await live.locator('#cloudLogout').click();
+  await live.locator('#cloudGate [data-cloud-stage="farmer"]').waitFor({state:'visible',timeout:15000});
+  assert.equal(await live.locator('#cloudGate [data-cloud-stage="operations"]').isVisible(),true);
+  assert.equal(await live.locator('#cloudDemoForm').isVisible(),false,'switch role must not reopen the old role form');
+  await live.screenshot({path:path.join(output,'demo-switch-role-gateway.png')});
   await cloud.close();
   console.log('CHROMIUM_E2E_PASS farmer-entry, farm/week daily, operator request/schedule, manager reports, platform formula, ko/vi/en, mobile, Supabase-gate UI (status mocked)');
   console.log('WEEK_PARITY '+JSON.stringify(parity));
