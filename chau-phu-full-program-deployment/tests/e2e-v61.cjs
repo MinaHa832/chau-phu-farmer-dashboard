@@ -13,6 +13,11 @@ async function run(){
   page=await context.newPage();
   page.on('console',m=>{if(m.text().startsWith('LAYER_DIAG'))console.log(m.text())});
   await page.addInitScript(()=>{
+   const prevent=Event.prototype.preventDefault;
+   Event.prototype.preventDefault=function(){
+    if(this.target?.id==='layerCanals')console.log('LAYER_DIAG preventDefault '+new Error().stack);
+    return prevent.call(this);
+   };
    const descriptor=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked');
    Object.defineProperty(HTMLInputElement.prototype,'checked',{...descriptor,set(value){
     if(this.id==='layerCanals')console.log('LAYER_DIAG setter '+value+' '+new Error().stack);
