@@ -29,6 +29,23 @@ async function run(){
   assert.equal(farms,54,'pilot farm count');
   let count=await page.evaluate(()=>new Set(window.__MEKONG_TEST__.farms.map(f=>f.rmu)).size);
   assert.equal(count,18,'pilot RMU count');
+  await page.locator('[data-portal-page="map"]:visible').first().click();
+  for(const [control,markers] of [
+   ['layerCanals','#atlasHotspots [data-resource-id]'],
+   ['layerFarms','#integratedMarkers [data-farm-id]'],
+   ['layerZones','#rmuBoundaryOverlay [data-zone-id]'],
+   ['layerPumps','#integratedMarkers .pump'],
+   ['layerGates','#integratedMarkers .gate']
+  ]){
+   const visibleCount=await page.locator(markers).count();
+   assert.ok(visibleCount>0,control+' initially has markers');
+   await page.locator('#'+control).uncheck();
+   assert.equal(await page.locator(markers).count(),0,control+' hides its markers');
+   assert.equal(await page.locator('#'+control).getAttribute('checked'),null,control+' serializes its off state');
+   await page.locator('#'+control).check();
+   assert.equal(await page.locator(markers).count(),visibleCount,control+' restores its markers');
+   assert.notEqual(await page.locator('#'+control).getAttribute('checked'),null,control+' serializes its on state');
+  }
   const wanted=await page.evaluate(()=>window.__MEKONG_TEST__.farms.find(f=>f.crop==='rice'&&f.awd)?.id||window.__MEKONG_TEST__.farms[0].id);
   await page.selectOption('#portalFarmSelect',String(wanted));
   await page.locator('[data-portal-page="schedule"]:visible').first().click();
