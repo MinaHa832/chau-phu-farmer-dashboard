@@ -11,25 +11,6 @@ async function run(){
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   await context.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
   page=await context.newPage();
-  page.on('console',m=>{if(m.text().startsWith('LAYER_DIAG'))console.log(m.text())});
-  await page.addInitScript(()=>{
-   const prevent=Event.prototype.preventDefault;
-   Event.prototype.preventDefault=function(){
-    if(this.target?.id==='layerCanals')console.log('LAYER_DIAG preventDefault '+new Error().stack);
-    return prevent.call(this);
-   };
-   const descriptor=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'checked');
-   Object.defineProperty(HTMLInputElement.prototype,'checked',{...descriptor,set(value){
-    if(this.id==='layerCanals')console.log('LAYER_DIAG setter '+value+' '+new Error().stack);
-    descriptor.set.call(this,value);
-   }});
-   for(const type of ['click','input','change'])document.addEventListener(type,event=>{
-    if(event.target.id!=='layerCanals')return;
-    console.log('LAYER_DIAG '+type+' capture '+event.target.checked+' '+event.defaultPrevented);
-    queueMicrotask(()=>console.log('LAYER_DIAG '+type+' microtask '+event.target.checked+' '+event.defaultPrevented));
-    requestAnimationFrame(()=>console.log('LAYER_DIAG '+type+' frame '+event.target.checked+' '+event.defaultPrevented));
-   },true);
-  });
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   try{await page.locator('#portalEntry [data-entry-operators]').waitFor({timeout:60000});}

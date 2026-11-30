@@ -306,7 +306,7 @@
     window.dispatchEvent(new CustomEvent('mekong:portal-dom-ready'));
     ensureSelection();renderEntry();
     document.addEventListener('click',event=>{
-      const target=event.target.closest('button,[data-enter-role],[data-portal-page],[data-demo-scenario],[data-zone-id]');if(!target)return;
+      const target=event.target.closest('button,[data-enter-role],a[data-portal-page],[data-demo-scenario],[data-zone-id]');if(!target)return;
       if(target.id==='cancelEdit'&&window.MekongCloud?.enabled&&role==='farmer'){event.preventDefault();event.stopImmediatePropagation();window.__MEKONG_TEST__.editFarm(farmId);return;}
       if(target.hasAttribute('data-entry-operators')){event.preventDefault();entryStage='operators';renderEntry();return;}
       if(target.hasAttribute('data-entry-back')){event.preventDefault();entryStage='choice';renderEntry();return;}
