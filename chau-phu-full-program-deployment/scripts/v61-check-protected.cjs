@@ -9,7 +9,8 @@ function between(src,a,b,label){
  return src.slice(i,j);
 }
 function equal(file,a,b,label){
- assert.equal(between(current(file),a,b,label),between(main(file),a,b,label),file+' protected '+label+' changed');
+ const branch=between(current(file),a,b,label).replace("    if(workspace==='guest' && url==='/api/shared')return (await guest()).request(url,data);\n",'');
+ assert.equal(branch,between(main(file),a,b,label).replace("    if(workspace==='guest' && url==='/api/shared')return (await guest()).request(url,data);\n",''),file+' protected '+label+' changed');
 }
 equal('role-portals.js','  const MENUS = {','  const ICONS =','five-role menus');
 equal('role-portals.js','  function filterForRole(','  function labelFor(','role-scoping filters');

@@ -25,5 +25,5 @@ body[data-cloud-gate="true"] #app,body[data-cloud-gate="true"] #portalEntry {dis
 @media(max-width:600px){.cloud-auth-card{padding:24px}.cloud-gate{padding:15px}.cloud-status{gap:10px}}
 
 .cloud-role-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.cloud-role-options button{padding:13px 8px;border:1px solid #cbd9ce;border-radius:10px;background:#f5f8f3;color:#255743;font:inherit;cursor:pointer}.cloud-role-options [aria-pressed="true"]{background:#1c6955;color:white;border-color:#1c6955}
-.cloud-presentation-link {display:block;margin-top:20px;padding:11px 14px;border:1px solid #b9cdbf;border-radius:8px;color:#175744;background:#f2f6ef;font-weight:700;text-align:center}
-.cloud-presentation-link:hover {background:#e0ece2}
+.cloud-guest-link {display:block;margin-top:20px;padding:11px 14px;border:1px solid #b9cdbf;border-radius:8px;color:#175744;background:#f2f6ef;font-weight:700;text-align:center}
+.cloud-guest-link:hover {background:#e0ece2}
