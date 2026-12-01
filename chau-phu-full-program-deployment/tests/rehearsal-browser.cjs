@@ -248,10 +248,12 @@ async function rehearseWorkflow(browser) {
 
     card = await currentCase(platform, caseId);
     await card.getByText('변경 제안 일정', { exact: true }).waitFor();
-    await caseAction(platform, card, 'case.platform.publish', '모의 재급수 변경 일정 승인');
-    await navigate(platform, 'schedule');
-    const schedule = platform.locator('#workflowCalendar tr').filter({ hasText: caseWeek + 'T10:00' });
+    const publication = await caseAction(platform, card, 'case.platform.publish', '모의 재급수 변경 일정 승인');
+    const schedule = platform.locator('#page-portal-schedule.active #workflowCalendar [data-calendar-case="' + caseId + '"]');
     await schedule.waitFor();
+    const revised = schedule.locator('td').nth(4).locator('time');
+    assert.equal(await revised.getAttribute('datetime'), publication.cases.find(item => item.caseId === caseId).planning.revisedDeliveryAt);
+    assert.match(await revised.textContent(), /10:00.*GMT/);
     assert.match(await schedule.innerText(), new RegExp(farm));
     assert.deepEqual((await request(platform, '/api/shared')).planning, original.planning);
     console.log('REHEARSAL STEP 14 platform compared and published the case schedule');

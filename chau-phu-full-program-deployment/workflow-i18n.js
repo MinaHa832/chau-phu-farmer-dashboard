@@ -153,6 +153,8 @@ STOP_AUTHORIZATION_REQUIRED|운영자의 승인된 중단 절차가 필요합니
 CASE_APPROVED_ACCOUNT|공동 사건을 접수하거나 처리하려면 해당 역할의 승인된 계정으로 로그인하세요.|Đăng nhập bằng tài khoản đã duyệt cho vai trò tương ứng để gửi hoặc xử lý hồ sơ.|Sign in with an approved account for your role to submit or handle a shared case.
 CASE_PROPOSED_TIME|변경 제안 일정|Lịch thay đổi đề xuất|Proposed revised time
 CASE_PUBLISH_REASON|게시 사유|Lý do công bố|Publication reason
+CASE_APPROVAL_REASON|변경 일정 승인 근거|Căn cứ phê duyệt lịch sửa|Reason for approving the revised schedule
+CASE_APPROVAL_PLAN_CHANGED|제안 당시의 관개 계획이 바뀌었습니다. 현재 계획을 확인한 뒤 펌프 운영자에게 변경안을 다시 확인해 달라고 요청해 주세요.|Kế hoạch tưới lúc đề xuất đã thay đổi. Kiểm tra kế hoạch hiện tại và yêu cầu người vận hành bơm rà soát lại đề xuất.|The irrigation plan changed after this proposal. Check the current plan and ask the pump operator to review the proposal again.
 CASE_REFERENCE|접수번호|Mã hồ sơ|Case ID
 CASE_OPEN_SCHEDULE|전체 관개 시간표 보기|Xem toàn bộ lịch tưới|View all irrigation schedules
 CASE_HISTORY_ACTION|처리 내역|Nội dung xử lý|Action

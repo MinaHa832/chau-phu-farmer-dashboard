@@ -6,11 +6,13 @@
  let data={cases:[],caseNotices:[]},loaded=false,fetching=false,lastError='',lastFetch=0;
  let identity='',generation=0,snapshotRevision=0;
  const pendingCooperativeReviews=new Set();
+ const pendingPlatformPublications=new Set();
  const client=()=>root.MekongWorkflowClient;
  const label=value=>root.MekongI18n?.t(value)||value;
  function resetIdentity(){
   const next=client().identity();if(next===identity)return false;
   identity=next;generation++;pendingCooperativeReviews.clear();data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
+  pendingPlatformPublications.clear();
   for(const id of ['riskCaseRequestsPanel','riskCaseFarmerHome','riskCaseManagerReports','riskCaseScheduleOverlay']){
    const node=document.getElementById(id);if(node){rendered.delete(node);node.replaceChildren();}
   }
@@ -27,8 +29,14 @@
  const rendered=new WeakMap();
  const cooperativeCards='[data-risk-cooperative-stage]';
  const cooperativeControls='[data-risk-reason],[data-risk-approved-delay],select';
+ const platformPublishForm='form[data-risk-platform-publish]';
  function content(node,html){
   if(rendered.get(node)===html)return;
+  const approvalDrafts=new Map([...node.querySelectorAll?.(platformPublishForm)||[]].map(form=>{
+   const input=form.elements.reason;
+   return [form.dataset.riskPlatformPublish,{reason:input.value,focused:document.activeElement===input,
+    start:input.selectionStart,end:input.selectionEnd,error:form.querySelector('[data-risk-platform-error]').dataset.error}];
+  }));
   const drafts=new Map();
   for(const card of node.querySelectorAll?.(cooperativeCards)||[]){
    const controls=[...card.querySelectorAll(cooperativeControls)];
@@ -40,6 +48,14 @@
     start:input?.selectionStart,end:input?.selectionEnd,error:feedback?.textContent||''});
   }
   node.innerHTML=html;rendered.set(node,html);
+  for(const form of node.querySelectorAll?.(platformPublishForm)||[]){
+   const draft=approvalDrafts.get(form.dataset.riskPlatformPublish);
+   if(!draft)continue;
+   const input=form.elements.reason;
+   input.value=draft.reason;
+   platformApprovalError(form,draft.error);
+   if(draft.focused){input.focus({preventScroll:true});input.setSelectionRange(draft.start,draft.end);}
+  }
   for(const card of node.querySelectorAll?.(cooperativeCards)||[]){
    const draft=drafts.get(card.dataset.riskCard);
    if(draft?.stage!==card.dataset.riskCooperativeStage)continue;
@@ -82,7 +98,7 @@
   operator:{FEASIBILITY_REVIEW:[['case.operator.decide','운영 결정 기록']],
     OPERATOR_DECISION:[['case.operator.propose','일정 변경안 제출']],
     PLAN_PUBLISHED:[['case.operation.link','기존 가동기록 연결']]},
-  platform:{PLAN_CHANGE_PENDING:[['case.platform.publish','일정 변경 승인·게시']]},
+  platform:{},
   manager:{DELIVERY_IN_PROGRESS:[['case.manager.review','독립 급수이행 검토']],
     DELIVERY_REVIEW:[['case.manager.corrective','시정·재측정 요청'],['case.manager.resolve','해결 확인']]},
   farmer:{PLAN_PUBLISHED:[['case.farmer.confirm','변경 안내 확인'],['case.farmer.dispute','이의제기']],
@@ -110,6 +126,7 @@
  }
  const auditTitles=new Map([
   ...Object.values(actions).flatMap(stages=>Object.values(stages).flat()),
+  ['case.platform.publish','일정 변경 승인·게시'],
   ['case.create','신고 접수'],['case.notice.issue','앱·종이 변경 고지 새로 발행']
  ]);
  function auditHistory(records){
@@ -124,22 +141,32 @@
    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
    block('CASE_HISTORY_RAW','<pre class="risk-case-history" data-user-content>'+esc(JSON.stringify(records,null,2))+'</pre>'));
  }
- function scheduleLink(){
+ function scheduleLink(caseId){
   const mode=new URLSearchParams(root.location.search).get('mode');
   const query=new URLSearchParams({page:'schedule'});
   if(['guest','live'].includes(mode))query.set('mode',mode);
-  return '<a class="btn btn-secondary btn-small" href="?'+esc(query.toString())+'" data-portal-page="schedule">'+
+  return '<a class="btn btn-secondary btn-small" href="?'+esc(query.toString())+'#workflowCalendar" data-risk-show-schedule="'+esc(caseId)+'">'+
    esc(label('CASE_OPEN_SCHEDULE'))+'</a>';
  }
+ function platformApproval(c){
+  return '<form class="risk-case-fields" data-risk-platform-publish="'+esc(c.caseId)+'">'+
+   field('CASE_APPROVAL_REASON','<small>'+esc(label('CASE_COOPERATIVE_REASON_HINT'))+'</small>'+
+    '<input type="text" name="reason" data-risk-reason maxlength="1000">',{full:true})+
+   '<div class="benefit-card-actions risk-case-actions"><button type="submit" class="btn btn-primary btn-small" '+
+   'data-risk-action="case.platform.publish"'+(pendingPlatformPublications.has(c.caseId)?' disabled':'')+'>'+
+   esc(label('일정 변경 승인·게시'))+'</button></div>'+
+   '<p class="risk-action-error" data-risk-platform-error role="alert"></p></form>';
+ }
  function caseCard(c,who){
+  const time=value=>who==='platform'?client().platformScheduleTime(value):value;
   const versions=c.previousPlanning?'<p class="benefit-record-meta">원 계획: '+esc(c.previousPlanning.originalDeliveryAt||'미등록')+
     ' · 계획 버전 '+esc(c.previousPlanning.approvedPlanVersion)+'</p>':'';
   const proposal=c.status==='PLAN_CHANGE_PENDING'?'<div class="benefit-operation-volumes"><span>'+esc(label('WORKFLOW_ORIGINAL'))+' <b>'+
-    esc(c.previousPlanning?.originalDeliveryAt||'미등록')+'</b></span><span><strong>'+esc(label('CASE_PROPOSED_TIME'))+'</strong> <b>'+
-    esc(c.operatorDecision?.proposedDeliveryAt||label('공급불가·대체조치 검토'))+'</b></span></div>':'';
+    esc(time(c.previousPlanning?.originalDeliveryAt)||'미등록')+'</b></span><span><strong>'+esc(label('CASE_PROPOSED_TIME'))+'</strong> <b>'+
+    esc(time(c.operatorDecision?.proposedDeliveryAt)||label('공급불가·대체조치 검토'))+'</b></span></div>':'';
   const changed=c.planning?'<div class="benefit-operation-volumes"><span>'+esc(label('WORKFLOW_ORIGINAL'))+' <b>'+
-     esc(c.planning.originalDeliveryAt||'미등록')+'</b></span><span><strong>게시된 변경 일정:</strong> <b>'+
-     esc(c.planning.revisedDeliveryAt||'공급불가·대체조치 검토')+'</b></span></div>'+
+     esc(time(c.planning.originalDeliveryAt)||'미등록')+'</b></span><span><strong>게시된 변경 일정:</strong> <b>'+
+     esc(time(c.planning.revisedDeliveryAt)||'공급불가·대체조치 검토')+'</b></span></div>'+
      '<p class="benefit-record-meta">승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>'+
      '<p class="benefit-record-meta">'+esc(label('CASE_PUBLISH_REASON'))+' <span data-user-content>'+esc(c.planning.reason)+'</span></p>':'';
   const delivery=c.deliveryReview?'<p class="benefit-record-meta">급수이행: <b>'+esc(label(c.deliveryReview.complianceStatus||'UNVERIFIED'))+
@@ -158,7 +185,8 @@
   const handedOff=who==='cooperative'&&c.status==='FEASIBILITY_REVIEW'&&c.feasibility?.reviewedAt;
   const tone=c.farmerReply?.status==='DISPUTED'?' disputed':c.status==='CLOSED'||c.status==='RESOLVED'?' verified':'';
   const actionButtons=formForRole(c,who);
-  const buttons=actionButtons+(who==='platform'&&c.planning?scheduleLink():'');
+  const buttons=actionButtons+(who==='platform'&&c.planning?scheduleLink(c.caseId):'');
+  const approval=who==='platform'&&c.status==='PLAN_CHANGE_PENDING'?platformApproval(c):'';
   const controls=actionButtons?caseFields(c,who,cooperativeReview,handedOff):'';
   return '<article class="benefit-request-card risk-case-item" data-risk-card="'+esc(c.caseId)+'"'+
    (cooperativeReview?' data-risk-cooperative-stage="'+esc(c.status)+'"':'')+'>'+
@@ -176,7 +204,7 @@
    evidence+versions+proposal+changed+delivery+reply+notices+
    (handedOff?'<p class="risk-handoff" role="status">'+esc(label('CASE_FEASIBILITY_HANDOFF'))+'</p>':'')+
    (controls?'<div class="benefit-operation-fields risk-case-fields">'+controls+'</div>':'')+
-   (buttons?'<div class="benefit-card-actions risk-case-actions">'+buttons+'</div>':'')+
+   (buttons?'<div class="benefit-card-actions risk-case-actions">'+buttons+'</div>':'')+approval+
    (cooperativeReview?'<p class="risk-action-error" data-risk-cooperative-error role="alert"></p>':'')+
    (who!=='farmer'&&c.history?.length?auditHistory(c.history):'')+'</article>';
  }
@@ -292,7 +320,7 @@
      (loaded?currentCases().filter(c=>['DELIVERY_IN_PROGRESS','DELIVERY_REVIEW','CORRECTIVE_ACTION_REQUIRED','RESOLVED'].includes(c.status))
        .map(c=>caseCard(c,who)).join('')||'<p class="benefit-empty">독립 검토 사건 없음</p>':'<p class="benefit-empty">조회 중</p>')+'</div>');
   }
-  // The schedule uses /api/workflow → existing case-delivery-bridge, not a second overlay implementation.
+  if(page==='schedule'&&who==='platform')root.MekongWorkflowPanels?.render(page);
  }
  async function api(method='GET',payload=null){
   return client().api('/api/cases',method,payload);
@@ -325,7 +353,11 @@
   return result;
  }
  async function onClick(event){
-  const btn=event.target.closest('[data-risk-action]');if(!btn)return;
+  const link=event.target.closest('[data-risk-show-schedule]');
+  if(link&&role()==='platform'&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+   event.preventDefault();openPlatformSchedule(link.dataset.riskShowSchedule);return;
+  }
+  const btn=event.target.closest('[data-risk-action]');if(!btn||btn.closest(platformPublishForm))return;
   event.preventDefault();
   if(resetIdentity()||!client().active()||demo())return;
   const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
@@ -352,7 +384,6 @@
    Object.assign(extra,{weekStart:week.startDate,
      expectedPublishedPlanVersion:root.MekongCloud?.snapshot?.planning?._version});
   }
-  if(act==='case.platform.publish')Object.assign(extra,{approvedPlanSourceVersion:String(c.previousPlanning?.approvedPlanVersion??'')});
   if(act==='case.manager.corrective')extra.recheckAt=iso(card.querySelector('[data-risk-recheck]')?.value||'');
   if(act==='case.manager.safety')Object.assign(extra,{
     fieldSalinity:card.querySelector('[data-risk-salinity]')?.value===''?null:
@@ -384,6 +415,46 @@
   btn.disabled=true;
   try{await command(act,c,extra);}catch(error){lastError=error.message;render();}
   finally{btn.disabled=false;}
+ }
+ function openPlatformSchedule(caseId){
+  root.MekongPortal.navigate('schedule');
+  const row=[...document.querySelectorAll('#workflowCalendar [data-calendar-case]')]
+   .find(item=>item.dataset.calendarCase===caseId);
+  if(row){row.tabIndex=-1;row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});}
+ }
+ function platformApprovalError(form,code=''){
+  const feedback=form.querySelector('[data-risk-platform-error]');
+  feedback.dataset.error=code;feedback.textContent=code?label(code):'';
+ }
+ async function publishPlatformSchedule(form){
+  if(resetIdentity()||!client().active()||role()!=='platform')return;
+  const record=currentCases().find(item=>item.caseId===form.dataset.riskPlatformPublish);
+  if(record?.status!=='PLAN_CHANGE_PENDING'||pendingPlatformPublications.has(record.caseId))return;
+  const input=form.elements.reason,reason=input.value.trim();
+  if(Array.from(reason).length<5){platformApprovalError(form,'EVIDENCE_REQUIRED');input.focus();return;}
+  const ownGeneration=generation;
+  const currentForm=()=>[...document.querySelectorAll(platformPublishForm)]
+   .find(item=>item.dataset.riskPlatformPublish===record.caseId);
+  pendingPlatformPublications.add(record.caseId);
+  form.querySelector('button').disabled=true;platformApprovalError(form);
+  try{
+   const result=await command('case.platform.publish',record,{reason,
+    approvedPlanSourceVersion:String(record.previousPlanning?.approvedPlanVersion??'')});
+   if(result.cases.some(item=>item.caseId===record.caseId&&item.planning?.publishedAt)&&activePage()==='requests'){
+    openPlatformSchedule(record.caseId);
+   }
+  }catch(error){
+   if(ownGeneration!==generation||error.message==='SESSION_CHANGED')return;
+   const current=currentForm();
+   if(current)platformApprovalError(current,error.message==='PLAN_CHANGED'?'CASE_APPROVAL_PLAN_CHANGED':error.message);
+   if(['VERSION_CONFLICT','INVALID_TRANSITION'].includes(error.message))refresh(true);
+  }finally{
+   if(ownGeneration===generation){
+    pendingPlatformPublications.delete(record.caseId);
+    const current=currentForm();
+    if(current)current.querySelector('button').disabled=false;
+   }
+  }
  }
  async function saveCooperativeReview(action,record,card,button,note){
   if(pendingCooperativeReviews.has(record.caseId))return;
@@ -427,6 +498,9 @@
  }
  async function onSubmit(event){
   if(demo())return;
+  if(event.target.matches(platformPublishForm)){
+   event.preventDefault();await publishPlatformSchedule(event.target);return;
+  }
   if(event.target.id==='riskPolicyForm'){
    event.preventDefault();const form=event.target,button=form.querySelector('[type="submit"]');
    const f=Object.fromEntries(new FormData(form));
@@ -470,6 +544,10 @@
  root.addEventListener('mekong:language-changed',()=>render());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
  setInterval(()=>{if(!document.hidden)refresh();},15000);
- root.MekongRiskCasePortal={render,refresh,getSnapshot:()=>{resetIdentity();return data;}};
+ root.MekongRiskCasePortal={render,refresh,getSnapshot:()=>{resetIdentity();return data;},platformSchedule:()=>{
+  resetIdentity();
+  if(role()!=='platform')return null;
+  return {cases:loaded?currentCases():null,error:lastError};
+ }};
  scheduled();refresh(true);
 })(window);
