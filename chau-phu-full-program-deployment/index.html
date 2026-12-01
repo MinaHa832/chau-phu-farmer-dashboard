@@ -216,7 +216,7 @@
 <button class="nav-link" data-page="calendar" type="button"><span class="nav-icon">▦</span><span>물수요 캘린더</span><span class="nav-number">03</span></button>
 <button class="nav-link" data-page="water" type="button"><span class="nav-icon">≈</span><span>수위·강우 관측</span><span class="nav-number">04</span></button><button class="nav-link" data-page="weather" type="button"><span class="nav-icon">☀</span><span>기상·관측 추이</span><span class="nav-number">05</span></button><button class="nav-link" data-page="benefit" type="button"><span class="nav-icon">₫</span><span>절수 편익 · 운영 검증</span><span class="nav-number">06</span></button><button class="nav-link" data-page="data" type="button"><span class="nav-icon">◉</span><span>데이터 · 근거</span><span class="nav-number">자료</span></button>
 </nav>
-<div class="sidebar-bottom"><span class="online-dot"></span><strong>Planning prototype</strong><small>Châu Phú · An Giang, Việt Nam</small><small>Open-Meteo 기후 API / 시범 계획 모델</small><div class="sidebar-mini">현장 운영 판단에는 사용 금지</div></div>
+<div class="sidebar-bottom"><span class="online-dot"></span><strong>Planning prototype</strong><small>Châu Phú · An Giang, Việt Nam</small><small>Open-Meteo 기후 API / 시범 계획 모델</small></div>
 </aside>
 <div class="main-pane">
 <header class="topbar"><div class="breadcrumbs">PROJECT / CHÂU PHÚ / <span id="breadcrumb">농가 등록</span></div><div class="top-actions"><span class="top-scope">LIVE CLIMATE / OPEN-METEO</span><button class="btn btn-secondary btn-small" id="exportBackup" type="button">↧ 농가 백업</button></div></header>
@@ -835,7 +835,7 @@
       if(p.status==='pre'){hasPre=true;continue}
       if(p.status==='ended'){hasEnded=true;continue}
       hasActive=true;out.activeDays++;stageLabel=p.stage;
-      if(p.status==='missing'||p.status==='nocrop'){hasMissing=true;out.missingDays++;continue}
+      if(p.status==='missing'||p.status==='nocrop'){hasMissing=true;out.missingDays++;if(p.status==='nocrop'&&!out.notes.includes(p.stage))out.notes.push(p.stage);continue}
       out.climateDays++;et0Sum+=p.et0;rainSum+=p.rain;kcSum+=p.kc;
       sources.add(weatherStatus(dt));dailyRow.climateSource=weatherStatus(dt);dailyRow.climateStatus='CLIMATE_AVAILABLE';
       if(p.rain>0){
@@ -993,7 +993,9 @@
     const real=farms.filter(f=>f.origin!=='DEMO_ASSUMPTION');
     if(confirmReplace&&existing.length&&!confirm(`기존 시범 농가 ${existing.length}개를 새 54개 데이터로 교체할까요? 실제 등록 농가 ${real.length}개는 유지됩니다.`))return false;
     const demo=[];
-    const orchard=['durian','mango','jackfruit'];
+    // The May–August demo uses only existing, season-supported Kc records.
+    // Real jackfruit farms keep their explicit Jan–Apr-only calculation guard.
+    const orchard=['durian','mango','mango'];
     for(let zoneIndex=0;zoneIndex<RMUS.length;zoneIndex++){
       const zone=RMUS[zoneIndex];
       for(let slot=0;slot<3;slot++){
@@ -1029,7 +1031,7 @@
     return true;
   }
   function clearFarms(){if(window.MekongCloud?.enabled){toast(window.MekongCloud.t('noReplace'));return;}if(!farms.length){toast('삭제할 농가가 없습니다.');return}if(!confirm(`등록된 ${farms.length}개 농가를 모두 삭제할까요? 복원하려면 백업 JSON이 필요합니다.`))return;farms=[];persistFarms();clearForm();refresh();toast('전체 농가 데이터가 삭제되었습니다.');}
-  function loadAllocationDemo(skipConfirmation=false){
+  async function loadAllocationDemo(skipConfirmation=false){
     const shared=window.MekongCloud?.enabled;
     if(shared&&window.MekongCloud.profile?.role!=='platform')return;
     const existing=farms.filter(f=>f.origin==='DEMO_ASSUMPTION'),real=farms.filter(f=>f.origin!=='DEMO_ASSUMPTION');
@@ -1038,9 +1040,13 @@
     climateMode='csv';$('climateMode').value='csv';WEEK_CACHE.clear();apiRequestId++;if(apiAbort)apiAbort.abort();
     if(!window.MekongCloud?.enabled&&!seedDemoFarms(false))return;
     const weekStarts=Array.from({length:WEEK_COUNT},(_,week)=>weekStart(week));
-    window.MekongWeeklySupply?.loadDemo(weekStarts);
-    navigate('calendar');renderCalendar();
-    toast('시연 농가의 강우 차감 계획량을 요청량으로 보고 18개 RMU 배분을 계산했습니다. 공급량은 실측이 아닌 시연 가정입니다.');
+    const button=$('loadAllocationDemo'),originalLabel=button.textContent;button.disabled=true;button.textContent=window.MekongI18n.t('working');
+    try{
+      const generated=await window.MekongWorkspace.prepareDemoSupply(weekStarts);
+      navigate('calendar');renderCalendar();
+      toast(window.MekongI18n.t('stageDemoReady').replace('{count}',generated));
+    }catch(err){if(String(err.code||err.message).startsWith('FLOW_'))window.MekongPortal?.navigate('watermodel');toast(window.MekongI18n.t(err.code||err.message));}
+    finally{button.disabled=false;button.textContent=originalLabel;}
   }
   async function loadStageAllocationDemo(){
     if(window.MekongCloud?.enabled&&window.MekongCloud.profile?.role!=='platform')return;
@@ -1053,7 +1059,7 @@
     button.disabled=true;button.textContent='수위 자료 확인 중…';
     try{
       const generated=await window.MekongWeeklySupply?.loadStageScenario(weekStarts);
-      if(!generated){toast('가상 공급량을 만들지 못했습니다. 표시 기간과 RMU 공급 패널을 확인해 주세요.');return;}
+      if(!generated)return; // The model workspace is opened for explicit calibration/review.
       navigate('calendar');renderCalendar();
       toast(`시범농가 54개와 수위 지표 반영 가상 공급량 ${generated}건을 불러왔습니다. 수위는 실제 RMU 유량이 아닙니다.`);
     }catch{toast('가상값 생성 중 문제가 생겼습니다. 기존 실제 공급기록은 유지됩니다.');}
@@ -1298,11 +1304,11 @@
     for(let week=0;week<WEEK_COUNT;week++){
       const weekDate=weekStart(week),groups=new Map();
       let requestTotal=0,unknownDemand=0,heldDemand=0,available=0,knownDemand=0,incompleteDemandCells=0;
-      const unknownGroups=new Set(),incompleteGroups=new Set(),rows=[],rmuPlans=[];
+      const unknownGroups=new Set(),incompleteGroups=new Set(),demandIssues=[],rows=[],rmuPlans=[];
       for(const item of filtered){
         const value=item.values[week];
         const group=RMUS.some(zone=>zone.id===item.farm.rmu)?item.farm.rmu:'미배정';
-        if(['missing','partial','uncalculable','nocrop'].includes(value?.status)||(['valid','dry'].includes(value?.status)&&!Number.isFinite(value?.volume))){incompleteGroups.add(group);incompleteDemandCells++;continue;}
+        if(['missing','partial','uncalculable','nocrop'].includes(value?.status)||(['valid','dry'].includes(value?.status)&&!Number.isFinite(value?.volume))){incompleteGroups.add(group);incompleteDemandCells++;demandIssues.push({rmu:group,farmId:item.farm.id,name:item.farm.name,reason:value?.notes?.[0]||value?.stage||value?.status});continue;}
         if(!Number.isFinite(value?.volume)||value.volume<=0||!['valid','dry'].includes(value.status))continue;
         requestTotal+=value.volume;
         if(!groups.has(group))groups.set(group,[]);
@@ -1337,7 +1343,7 @@
         const demandRows=groups.get(zone.id)||[];
         const supplyRecord=window.MekongWeeklySupply?.get(weekDate,zone.id)||null;
         const rmuRows=rows.filter(row=>row.farm.rmu===zone.id);
-        return {rmu:zone.id,requested:demandRows.reduce((sum,item)=>sum+item.value.volume,0),available:supplyRecord?Number(supplyRecord.availableM3):null,allocated:rmuRows.reduce((sum,row)=>sum+row.allocated,0),known:Boolean(supplyRecord),held:incompleteGroups.has(zone.id),method:supplyRecord?.method||'',hasDemand:demandRows.length>0||incompleteGroups.has(zone.id)};
+        return {rmu:zone.id,requested:demandRows.reduce((sum,item)=>sum+item.value.volume,0),available:supplyRecord?Number(supplyRecord.availableM3):null,allocated:rmuRows.reduce((sum,row)=>sum+row.allocated,0),known:Boolean(supplyRecord),held:incompleteGroups.has(zone.id),demandIssues:demandIssues.filter(x=>x.rmu===zone.id),method:supplyRecord?.method||'',hasDemand:demandRows.length>0||incompleteGroups.has(zone.id)};
       });
       weeks.push({rows,requested:knownDemand,requestTotal,available,unknownDemand,heldDemand,unknownGroups:[...unknownGroups],incompleteGroups:[...incompleteGroups],incompleteDemandCells,rmuPlans,allocationByRmu,metrics:allocationEvaluation(rows),complete:unknownGroups.size===0&&incompleteGroups.size===0});
     }
@@ -1406,6 +1412,7 @@
     $('allocationTable').innerHTML=`<table class="calendar-table"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
   }
   function renderAllocationVisual(plans){
+    const tr=(key,fallback)=>window.MekongI18n?.t(key)||fallback;
     const select=$('allocationVisualWeek'),chart=$('rmuAllocationChart'),caption=$('allocationVisualCaption');
     if(!select||!chart||!caption)return;
     const previous=Number(select.value)||0;
@@ -1422,7 +1429,8 @@
       const marker=item.known&&item.requested>0?`<i class="allocation-capacity-marker" style="left:${Math.max(0,Math.min(100,item.available/item.requested*100))}%" title="공급 가능량 ${asNumber(item.available)} m³"></i>`:'';
       const state=item.held?'수요 미산출로 RMU 배분 보류':item.requested<=0?(item.hasDemand?'계획 취수량 0 m³':'계획 수요 없음'):!item.known?'공급자료 없음 · 계산 보류':item.available>item.requested?'요청량 충족 · 공급 여유 '+asNumber(item.available-item.requested)+' m³':'공급량 한도 안에서 배분';
       const supply=item.known?asNumber(item.available)+' m³':'자료 없음';
-      return `<article class="allocation-rmu-card ${item.held?'is-held':''}"><div class="allocation-rmu-heading"><b>${escapeHTML(item.rmu)}</b><strong>${item.requested>0?Math.round(ratio)+'%':'—'}</strong></div><div class="allocation-bar" role="img" aria-label="${escapeHTML(item.rmu)} 요청량 대비 배분 ${Math.round(ratio)}퍼센트"><span class="allocation-bar-fill" style="width:${ratio}%"></span>${marker}</div><div class="allocation-rmu-values"><span>요청 <b>${asNumber(item.requested)} m³</b></span><span>공급 <b>${supply}</b></span><span>배분 <b>${asNumber(item.allocated)} m³</b></span></div><small>${escapeHTML(state)}</small></article>`;
+      const issues=(item.demandIssues||[]).map(x=>`${x.name}: ${x.reason}`).join(' · ');
+      return `<article class="allocation-rmu-card ${item.held?'is-held':''}"><div class="allocation-rmu-heading"><b>${escapeHTML(item.rmu)}</b><strong>${item.requested>0?Math.round(ratio)+'%':'—'}</strong></div><div class="allocation-bar" role="img" aria-label="${escapeHTML(item.rmu)} 요청량 대비 배분 ${Math.round(ratio)}퍼센트"><span class="allocation-bar-fill" style="width:${ratio}%"></span>${marker}</div><div class="allocation-rmu-values"><span>${item.held?tr('partialDemand','산출된 일부 수요'):'요청'} <b>${asNumber(item.requested)} m³</b></span><span>${tr('supplyLimit','공급 한도')} <b>${supply}</b></span><span>${tr('allocationPlanLabel','배분 계획')} <b>${asNumber(item.allocated)} m³</b></span></div><small>${escapeHTML(state)}</small>${issues?`<small>${escapeHTML(issues)}</small>`:''}</article>`;
     }).join('');
   }
   function renderCalendar(){const {sums}=summary();const strip=document.querySelector('.status-strip');strip.innerHTML=`<span class="status-led"></span><span>캘린더: ${escapeHTML(calendarStart)} — ${escapeHTML(addDays(calendarStart,111))}</span><span class="strip-dot">·</span><span>출처: ${climateMode==='api'?'내장 CSV + 최근 API 갱신':'내장 CSV (오프라인)'}</span><span class="strip-dot">·</span><span>월별 평년기후 계획 추정 포함 · 실제 취수량 계측값 아님</span>`;

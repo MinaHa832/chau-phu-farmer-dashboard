@@ -52,11 +52,18 @@ function chart(m){
  const points=Array.from({length:50},(_,i)=>{const h=c.minStageM+dh*i/49;return `${x(h)},${y(c.a*(h-c.h0)**c.b)}`;}).join(' ');
  return `<figure class="workspace-curve"><figcaption>${t('curve')}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('curve')}"><path d="M${pad},15 V${H-pad} H${W-10}" fill="none" stroke="#a3baae"/><polyline points="${points}" fill="none" stroke="#237f64" stroke-width="3"/>${c.pairs.map(p=>`<circle cx="${x(p.h)}" cy="${y(p.q)}" r="5" fill="#267fb3"/>`).join('')}<text x="8" y="18">Q m³/s</text><text x="${W-65}" y="${H-10}">H m</text><text x="${pad}" y="${H-20}">${fmt(c.minStageM,2)}</text><text x="${W-80}" y="${H-20}">${fmt(c.maxStageM,2)}</text><text x="4" y="45">${fmt(maxQ,3)}</text></svg><p>Q = ${fmt(c.a,5)} × max(H − (${fmt(c.h0,3)}), 0)<sup>${fmt(c.b,3)}</sup> · R² ${fmt(c.r2,3)} · RMSE ${fmt(c.rmseM3s,5)} m³/s · n=${c.count}</p></figure>`;
 }
-function estimate(m){return flow().estimate({...m,demo:!!m?.demo||!!cloud()?.profile?.demo},currentObservation(m),{allowScenario:!!m?.demo||!!cloud()?.profile?.demo});}
+function estimate(m){
+ const obs=currentObservation(m),scenario=!!m?.demo||!!cloud()?.profile?.demo;
+ // A dated observation may anchor an explicitly synthetic scenario. The real
+ // estimator's freshness check is unchanged and the original time is retained.
+ const observed=flow().observationTime(obs?.observedAt),historical=scenario&&Number.isFinite(observed)&&Date.now()-observed>(m?.maxAgeHours??6)*3600000;
+ const result=flow().estimate({...m,demo:scenario},obs,{allowScenario:scenario,...(historical?{now:observed}:{})});
+ return {...result,historicalObservation:historical,simulatedObservation:!!obs?.simulated,scenarioCalculatedAt:new Date().toISOString()};
+}
 function preview(m){
  if(!m)return `<p>${t('modelDemoHelp')}</p>`;
  let result;try{result=estimate(m);}catch(err){return chart(m)+`<p class="workspace-status" data-error="true">${errorMessage(err)}</p>`;}
- return chart(m)+`<div class="workspace-metrics"><div><span>${t('flow')}</span><strong>${fmt(result.flowM3s,4)} m³/s</strong></div><div><span>${t('usableFlow')}</span><strong>${fmt(result.flowM3h)} m³/h</strong></div><div><span>${t('netSupply')}</span><strong>${fmt(result.availableM3)} m³</strong></div></div><p>${t('conservativeHelp')}</p>`;
+ return chart(m)+`<div class="workspace-metrics"><div><span>${t('flow')}</span><strong>${fmt(result.flowM3s,4)} m³/s</strong></div><div><span>${t('usableFlow')}</span><strong>${fmt(result.flowM3h)} m³/h</strong></div><div><span>${t('netSupply')}</span><strong>${fmt(result.availableM3)} m³</strong></div></div><p>${t('conservativeHelp')}</p>${result.historicalObservation?`<p class="workspace-status">${t('historicalStageScenario')} · ${e(result.observedAt)}</p>`:''}`;
 }
 function renderModel(){
  const root=$('portalWatermodelContent');if(!root)return;
@@ -80,9 +87,13 @@ async function prepareModels(){
  if(!observation||observation.simulated){try{await fetchStage();}catch{}}
  const base=observation&&Number.isFinite(observation.stageM)?observation.stageM:1.5;
  if((snapshot().waterModels||[]).some(m=>!m.demo))throw new Error('VERIFY_BLOCKED');
+ if(!observation)observation={stationId:'039801',stageM:base,observedAt:new Date().toISOString(),source:'SIMULATED',simulated:true};
  draftModels=flow().scenarioModels(base);renderModel();
- for(const m of draftModels){const prior=(snapshot().waterModels||[]).find(x=>x.rmu===m.rmu);await cloud().command('water.model.upsert',m,prior?._version||0);}
- draftModels=[];renderModel();status(t('modelSaved'));
+ if(cloud()?.enabled){
+  try{for(const m of draftModels){const prior=(snapshot().waterModels||[]).find(x=>x.rmu===m.rmu);await cloud().command('water.model.upsert',m,prior?._version||0);}}
+  finally{draftModels=[];}
+ }
+ renderModel();status(t('modelSaved'));
 }
 async function saveModel(form){
  const data=Object.fromEntries(new FormData(form));
@@ -92,13 +103,29 @@ async function saveModel(form){
  flow().fit(m);flow().validateSharedSources([...(snapshot().waterModels||[]).filter(x=>x.rmu!==m.rmu),m]);
  const prior=(snapshot().waterModels||[]).find(x=>x.rmu===modelRmu);await cloud().command('water.model.upsert',m,prior?._version||0);draftModels=[];renderModel();status(t('modelSaved'));
 }
-function applyModels(all){
+function applyModels(all,weekStarts){
  const chosen=all?models().filter(m=>m.demo):[model()];flow().validateSharedSources(models());
- const weeks=[...document.querySelectorAll('#supplyWeek option')].map(o=>o.value);if(!weeks.length)throw new Error('PLAN_CHANGED');
+ const weeks=weekStarts||[...document.querySelectorAll('#supplyWeek option')].map(o=>o.value);if(!weeks.length)throw new Error('PLAN_CHANGED');
  const results=chosen.map(m=>({m,result:estimate(m)}));
  if(results.some(x=>currentObservation(x.m)?.simulated&&!x.result.scenario))throw new Error('FLOW_NOT_VERIFIED');
  const records=results.flatMap(({m,result})=>weeks.map(weekStart=>({schema:'mekong-suksuk-weekly-supply/v1',weekStart,rmu:m.rmu,method:'calibrated_stage',availableM3:result.availableM3,flowM3h:result.flowM3h,runtimeHours:result.runtimeHours,lossPct:result.lossPct,demoScenario:result.scenario,stageScenario:result.scenario,projection:true,calibration:result,modelId:m.id,modelVersion:m._version||0,evidence:[t(result.scenario?'synthetic':'modelVerified'),m.siteName,result.observedAt,t('publishFlowHelp')].join(' · '),recordedAt:new Date().toISOString()})));
  window.MekongWeeklySupply.applyFlowRecords(records,results.some(x=>x.result.scenario));status(t('flowApplied'));
+ return records.length;
+}
+async function prepareDemoSupply(weekStarts){
+ if(role()!=='platform')throw new Error('FORBIDDEN');
+ // Only the six named synthetic farms are repaired; real jackfruit rules and
+ // every farm's ID, area, planting date and irrigation settings stay intact.
+ for(const rmu of (cloud()?.profile?.demo||cloud()?.profile?.guest?['03','06','09','12','15','18']:[])){
+  const f=(snapshot().farms||[]).find(x=>x.id===`DEMO-RMU-${rmu}-C`);
+  if(f?.origin==='DEMO_ASSUMPTION'&&f.crop==='jackfruit'){
+   await cloud().command('farm.upsert',{...f,crop:'mango',variety:'Cát Hòa Lộc',demoCropRevision:'SUPPORTED_SEASON_KC_20261201',previousDemoCrop:'jackfruit'},f._version||0);
+  }
+ }
+ try{await fetchStage();}catch{observation=null;observations=[];}
+ if(models().length!==18||models().some(m=>!m.demo))await prepareModels();
+ if(!observation){const m=models()[0];observation={stationId:m.stationId,stageM:flow().fit(m).pairs[2].h,observedAt:new Date().toISOString(),source:'SIMULATED',simulated:true};}
+ return applyModels(true,weekStarts);
 }
 async function request(path){const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!response.ok)throw new Error('HTTP '+response.status);return response.json();}
 function renderSources(){
@@ -188,7 +215,7 @@ document.addEventListener('submit',ev=>{
  });
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='workspaceSimulatedStage'){if(ev.target.value.trim()!=='')observation={...observation,stageM:Number(ev.target.value),observedAt:new Date().toISOString(),simulated:true};renderModel();}if(ev.target.id==='workspaceRequestWeek'){$('benefitOpsWeek').value=ev.target.value;$('benefitOpsWeek').dispatchEvent(new Event('change',{bubbles:true}));}if(ev.target.id==='workspaceModelRmu'){modelRmu=ev.target.value;renderModel();}if(ev.target.id==='workspaceNoticeWeek'){noticeWeek=ev.target.value;renderNotices();}});
-window.MekongWorkspace={normalizeRole,render,refresh,applyPermissions};
+window.MekongWorkspace={normalizeRole,render,refresh,applyPermissions,prepareDemoSupply};
 // Ordered additive panels: no index replacement, duplicated adjudicator or plan mutation.
 async function loadWorkflowPanels(){
  for(const file of ['workflow-client.js','workflow-i18n.js','workflow-panels.js','risk-case-portal.js']){
