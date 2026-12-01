@@ -115,7 +115,16 @@
     const stageMeta = $('stageScenarioMeta');
     const allocationDescription = $('allocationScenarioDescription');
     const allocationTitle = $('allocationScenarioNotice')?.querySelector('b');
-    if (stageDemoMode) {
+    const calibrated=stageDemoMode&&stageDemoRecords.some(record=>record.method==='calibrated_stage');
+    if (calibrated) {
+      const t=k=>window.MekongI18n.t(k),record=stageDemoRecords.find(x=>x.calibration),c=record?.calibration;
+      if(title)title.textContent=t('stageSupplyTitle');
+      if(description)description.textContent=t('stageSupplyHelp');
+      if(allocationTitle)allocationTitle.textContent=t('stageSupplyTitle');
+      if(allocationDescription)allocationDescription.textContent=t('stageSupplyHelp')+' '+t('stageSupplyProjection');
+      if(stageMeta){stageMeta.hidden=false;stageMeta.textContent=[c?.stationId,c?.stageM!=null?fmt(c.stageM)+' m':'',c?.observedAt,c?.historicalObservation?t('historicalStageScenario'):c?.simulatedObservation?t('synthetic'):'',t('stageSupplyProjection')].filter(Boolean).join(' · ');}
+      setStatus(t('flowApplied'));
+    } else if (stageDemoMode) {
       const stageIndexAvailable = stageScenarioInfo?.stageIndex !== null && stageScenarioInfo?.stageIndex !== undefined;
       const stageUseNote = stageIndexAvailable
         ? '최근 수위 위치를 반영한 가상 시나리오입니다.'

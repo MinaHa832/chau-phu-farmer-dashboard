@@ -85,6 +85,14 @@ netSupply|계획 반영 순공급량|Nguồn cung ròng dùng lập kế hoạch
 conservativeHelp|보수적 계획값 = 작은 값[유량×안전계수×RMU 몫, 펌프용량, 수원용량×몫]×시간×(1−손실률). 통계적 신뢰구간이 아닙니다.|Giá trị thận trọng = min[lưu lượng×hệ số dự phòng×tỷ phần, công suất bơm, giới hạn nguồn×tỷ phần]×giờ×(1−tổn thất). Không phải khoảng tin cậy thống kê.|Conservative plan = min[flow×margin factor×share, pump capacity, source capacity×share]×hours×(1−loss). This is not a statistical confidence interval.
 modelSaved|모형을 저장했습니다. 입력값 변경 시 독립 검증을 다시 받아야 합니다.|Đã lưu mô hình; cần xác minh lại sau khi sửa.|Model saved. Any edit requires a new independent review.
 flowApplied|공급 초안을 배분 계산에 반영했습니다. 공유하려면 계획을 게시하세요.|Đã áp dụng dự thảo vào phân bổ; công bố để chia sẻ.|Supply draft applied to allocation. Publish the plan to share it.
+stageDemoReady|수위 기반 가상 공급량 {count}건을 배분에 반영했습니다. 공유 계획 관리에서 결과를 검토하고 게시하세요.|Đã áp dụng {count} nguồn cung giả lập theo mực nước. Kiểm tra và công bố kế hoạch chia sẻ.|Applied {count} stage-based synthetic supply records. Review and publish in Shared plan management.
+stageSupplyTitle|수위·유량 곡선 기반 가상 공급량 · 실측 아님|Nguồn cung giả lập theo đường cong mực nước–lưu lượng · Không phải thực đo|Synthetic stage–discharge supply · Not measured
+stageSupplyHelp|강우 차감 수요에 대해 수위→가상 곡선의 유량→RMU 몫·시설 한도→가동시간·손실·안전여유 순서로 계산한 공급 한도 안에서 배분합니다. 곡선과 시설 조건은 시연 가정입니다.|Phân bổ nhu cầu đã trừ mưa trong giới hạn tính từ mực nước → lưu lượng giả lập → tỷ phần và giới hạn công trình → giờ chạy, tổn thất, dự phòng. Đường cong và điều kiện công trình là giả định.|Rain-adjusted demand is allocated within supply derived from stage → synthetic discharge curve → RMU share and facility limits → runtime, losses and margin. Curves and operating conditions are demo assumptions.
+stageSupplyProjection|동일한 수위·가동 조건을 16주에 적용한 비교 시나리오이며, 미래 공급 예측이 아닙니다.|Kịch bản giữ nguyên mực nước và điều kiện vận hành trong 16 tuần; không phải dự báo.|The same stage and operating conditions are held across 16 weeks for comparison; this is not a supply forecast.
+historicalStageScenario|과거 관측 시점 기준 가상 시나리오 · 최신 실측 아님|Kịch bản giả lập tại thời điểm quan trắc cũ · Không phải thực đo mới|Synthetic scenario anchored to a historical reading · Not a current measurement
+partialDemand|산출된 일부 수요|Nhu cầu tính được một phần|Known partial demand
+supplyLimit|공급 한도|Giới hạn nguồn cung|Supply limit
+allocationPlanLabel|배분 계획|Kế hoạch phân bổ|Planned allocation
 FLOW_INPUT|빈 값, 범위 또는 숫자 형식을 확인해 주세요.|Kiểm tra ô trống, khoảng và định dạng số.|Check missing values, ranges and number formats.
 FLOW_SAMPLES|수위·유량 측정쌍을 3개 이상 입력하세요.|Nhập ít nhất ba cặp đo.|Enter at least three measured stage/discharge pairs.
 FLOW_RANGE|서로 다른 수위와 유효한 h₀가 필요합니다.|Cần mực nước khác nhau và h₀ hợp lệ.|Distinct levels and a valid h₀ are required.

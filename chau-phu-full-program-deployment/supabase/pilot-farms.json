@@ -170,8 +170,8 @@
   {
     "id": "DEMO-RMU-03-C",
     "name": "[시범] RMU-03 농가 C",
-    "crop": "jackfruit",
-    "variety": "Thai jackfruit",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-03",
     "area": 4.4,
     "start": "2026-04-17",
@@ -186,7 +186,9 @@
       "alternative": 3
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 22
+    "allocationWaitDays": 22,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   },
   {
     "id": "DEMO-RMU-04-A",
@@ -359,8 +361,8 @@
   {
     "id": "DEMO-RMU-06-C",
     "name": "[시범] RMU-06 농가 C",
-    "crop": "jackfruit",
-    "variety": "기타/미확인",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-06",
     "area": 3.2,
     "start": "2026-04-17",
@@ -375,7 +377,9 @@
       "alternative": 1
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 2
+    "allocationWaitDays": 2,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   },
   {
     "id": "DEMO-RMU-07-A",
@@ -548,8 +552,8 @@
   {
     "id": "DEMO-RMU-09-C",
     "name": "[시범] RMU-09 농가 C",
-    "crop": "jackfruit",
-    "variety": "Thai jackfruit",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-09",
     "area": 2,
     "start": "2026-04-17",
@@ -564,7 +568,9 @@
       "alternative": 4
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 11
+    "allocationWaitDays": 11,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   },
   {
     "id": "DEMO-RMU-10-A",
@@ -737,8 +743,8 @@
   {
     "id": "DEMO-RMU-12-C",
     "name": "[시범] RMU-12 농가 C",
-    "crop": "jackfruit",
-    "variety": "기타/미확인",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-12",
     "area": 0.8,
     "start": "2026-04-17",
@@ -753,7 +759,9 @@
       "alternative": 2
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 20
+    "allocationWaitDays": 20,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   },
   {
     "id": "DEMO-RMU-13-A",
@@ -926,8 +934,8 @@
   {
     "id": "DEMO-RMU-15-C",
     "name": "[시범] RMU-15 농가 C",
-    "crop": "jackfruit",
-    "variety": "Thai jackfruit",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-15",
     "area": 4.1,
     "start": "2026-04-17",
@@ -942,7 +950,9 @@
       "alternative": 0
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 0
+    "allocationWaitDays": 0,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   },
   {
     "id": "DEMO-RMU-16-A",
@@ -1115,8 +1125,8 @@
   {
     "id": "DEMO-RMU-18-C",
     "name": "[시범] RMU-18 농가 C",
-    "crop": "jackfruit",
-    "variety": "기타/미확인",
+    "crop": "mango",
+    "variety": "Cát Hòa Lộc",
     "rmu": "RMU-18",
     "area": 2.9,
     "start": "2026-04-17",
@@ -1131,6 +1141,8 @@
       "alternative": 3
     },
     "allocationRiskSource": "DEMO_SCENARIO",
-    "allocationWaitDays": 9
+    "allocationWaitDays": 9,
+    "demoCropRevision": "SUPPORTED_SEASON_KC_20261201",
+    "previousDemoCrop": "jackfruit"
   }
 ]
