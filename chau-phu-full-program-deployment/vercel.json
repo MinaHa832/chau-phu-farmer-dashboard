@@ -1,4 +1,6 @@
 {
+  "installCommand": "npm ci",
+  "outputDirectory": ".",
   "buildCommand": "npm run build",
   "functions": {
     "api/**/*.js": {
@@ -18,13 +20,6 @@
           "value": "strict-origin-when-cross-origin"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/rehearsal.html",
-      "destination": "/?mode=guest",
-      "permanent": false
     }
   ]
 }

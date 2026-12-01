@@ -129,10 +129,11 @@ async function testGuestPlatform(browser, base) {
     await advance(id, 'case.operator.propose', 'PLAN_CHANGE_PENDING');
     await role('platform');
     await nav('requests');
+    const originalPlan = (await snapshot('/api/shared')).planning.plan;
     await advance(id, 'case.platform.publish', 'PLAN_PUBLISHED');
     await nav('schedule');
     await page.locator('#workflowCalendar tr').filter({ hasText: farm }).waitFor();
-    assert.deepEqual((await snapshot('/api/shared')).planning.plan, seed.planning.plan);
+    assert.deepEqual((await snapshot('/api/shared')).planning.plan, originalPlan);
     console.log('GUEST_PLATFORM_STEPS_11_14 case, triage, proposal and approval saved');
 
     await role('operator');

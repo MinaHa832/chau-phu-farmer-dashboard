@@ -43,7 +43,7 @@
     NOT_CONFIGURED:['공용 서버 설정을 먼저 연결해야 합니다.','Cần cấu hình máy chủ dùng chung.','The shared server must be configured first.'], busy:['저장 중입니다. 잠시 기다려 주세요.','Đang lưu. Vui lòng đợi.','A save is in progress. Please wait.']
   };
   const language=()=>window.MekongI18n?.language||'ko';
-  const t=key=>{if(workspace==='guest')key=({connected:'guestReady',saved:'guestSaved'}[key]||key);return (words[profile()?.demo?({accounts:'demoPlans',accountsDescription:'publishHelp',lockedRole:'demoAccess',signOut:'switchDemo'}[key]||key):key]||words.error)[{ko:0,vi:1,en:2}[language()]];};
+  const t=key=>{if(workspace==='guest')key=({connected:'guestReady',saved:'guestSaved',signOut:'switchDemo'}[key]||key);return (words[profile()?.demo?({accounts:'demoPlans',accountsDescription:'publishHelp',lockedRole:'demoAccess',signOut:'switchDemo'}[key]||key):key]||words.error)[{ko:0,vi:1,en:2}[language()]];};
   let active=false, ready=false, snapshot=null, fingerprint='', editingRole='farmer', formMode='login';
   let gateStage='choice';
   let workspace='live', entryMode='demo', demoAvailable=false, demoRmu='RMU-01', demoFarm='B', authEmail='';
