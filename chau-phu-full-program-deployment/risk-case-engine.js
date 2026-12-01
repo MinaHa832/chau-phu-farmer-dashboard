@@ -1,3 +1,4 @@
+(function (root) {
 'use strict';
 // Pure policy engine: never changes published planning, farm master, pump or payment records.
 const STATES=Object.freeze(['RECEIVED','TRIAGED','FEASIBILITY_REVIEW','OPERATOR_DECISION',
@@ -172,5 +173,8 @@ function evaluateCaseSettlementHold(cases,{seasonId=null,serviceAreaId=null,comp
    materialDisputeOpen:blocking.length>0,holdCaseIds:blocking.map(c=>c.caseId),
    reason:blocking.length?'UNRESOLVED_RISK_OR_DELIVERY_CASE':null};
 }
-module.exports={STATES,TRANSITIONS,evaluateRiskCase,evaluateSupplyFeasibility,evaluateResponseDeadline,
+const engine={STATES,TRANSITIONS,evaluateRiskCase,evaluateSupplyFeasibility,evaluateResponseDeadline,
  classifyDeliveryFailure,nextCaseStatus,getCaseCalendarOverlay,evaluateCaseSettlementHold};
+if (typeof module !== 'undefined' && module.exports) module.exports = engine;
+else root.MekongRiskCaseEngine = engine;
+})(globalThis);
