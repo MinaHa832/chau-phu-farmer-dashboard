@@ -23,17 +23,21 @@ The operator must review and publish the plan using existing Shared plan managem
 
 Held cards show **known partial demand**, the affected farm and the missing/partial reason. Supply ceiling and planned allocation have separate labels. Legitimate partial harvest weeks still require review; they are not converted to zero or fabricated complete weeks.
 
-The canonical RMU-01-A first week is an AWD dry week with 0 m³ planned intake. Keep it free of transactions; use another positive-demand farm/week for request/delivery validation.
+The unedited seed's RMU-01-A first week is an AWD dry week with 0 m³ planned intake. The **current shared-demo Farm A has user edits (1 ha, 2026-05-01 planting)** and its first-week demand is **81.9 m³**. Preserve those edits and keep Farm A week 1 free of transactions; use another farm/week for write validation.
 
 ## Validation
 
-- Full automated suite: 181/181 passed; additional startup display and reversible archive tests: 2/2 passed.
+- Final automated suite, including teammate update `c006098`: **184/184 passed**.
 - All 54 farms, 18 RMUs and original retained-input digest checked.
 - All six replacement C farms calculate all 16 weeks; May jackfruit still refuses unsupported Kc.
 - Actual embedded climate archive used. Effective rain is deducted once; allocations stay within both each farm's request and each RMU's stage-derived supply.
 - Lower stage on the same curve reduces supply and total allocation.
 - Local browser: full scenario created 288 stage-based supply records. Week 1 RMU-09 requested/allocated 178.6 m³, supply ceiling 354.2 m³; all 18 RMUs calculated without missing-Kc holds.
-- Managed deployment and final shared-demo cleanup checks are recorded separately after release.
+- Managed preview: six existing shared-demo crops updated through canonical commands. A fresh Châu Đốc observation (0.623 m at 2026-12-01 19:30 Vietnam time) was available; Tân Châu was available and Vàm Nao was missing. Missing readings were not invented.
+- The previous synthetic curve covered 0.83–2.83 m and correctly refused the lower stage. Explicitly preparing new **synthetic** curves through the existing model button resolved this demo setup issue; the loader now takes flow errors to the model screen with recovery instructions. No real-model range check was relaxed.
+- On the same new curve, refreshing the stage to the 19:45 reading changed the displayed RMU-01 supply from 355.2 to 346.7 m³. The full-scenario action then generated/applied 288 records successfully, and the shared plan was published.
+- Managed preview → actual shared Supabase demo: farmer RMU-01-B week 2 automatically requested **223.2 m³** → assigned pump operator saved processing → completed **223.2 m³** → farmer saw the same completed amount. RMU-01-A week 1 was not written.
+- Pre-change owner-only recovery snapshot `before-demand-stage-fix-20261201` contains the 54 farms, settings and 13 existing items. Final transaction cleanup and production smoke checks are recorded after merge.
 
 ## Reversible shared-demo cleanup
 

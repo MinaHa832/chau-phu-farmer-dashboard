@@ -99,7 +99,7 @@ FLOW_RANGE|서로 다른 수위와 유효한 h₀가 필요합니다.|Cần mự
 FLOW_BACKWATER|역류·배수위 영향에서는 단일 수위 곡선을 사용할 수 없습니다.|Không dùng đường cong đơn khi có chảy ngược hoặc dềnh nước.|A single stage curve is unsuitable for backwater or reversing flow.
 FLOW_FIT|측정 자료로 유효한 곡선을 만들지 못했습니다.|Không khớp được đường cong hợp lệ.|The samples do not produce a valid rating curve.
 FLOW_STALE|관측이 오래됐거나 시각이 잘못되었습니다. 최신 자료를 확인하거나 가상 시연을 선택하세요.|Quan trắc cũ hoặc giờ không hợp lệ. Cập nhật hoặc chọn giả lập.|The reading is stale or its time is invalid. Refresh or choose a simulated demo.
-FLOW_OUTSIDE_RANGE|수위가 현장 보정 범위를 벗어났습니다. 외삽 공급량은 만들지 않습니다.|Mực nước ngoài khoảng hiệu chỉnh; không ngoại suy nguồn cung.|Stage is outside the calibration range. Supply is not extrapolated.
+FLOW_OUTSIDE_RANGE|수위가 입력 곡선의 범위를 벗어났습니다. 가상 시연은 ‘18개 RMU 가상 곡선 준비’로 새 범위를 준비하세요. 실제 모형은 외삽하지 않습니다.|Mực nước ngoài khoảng đường cong. Với bản mẫu, chọn “Tạo đường cong mẫu cho 18 RMU” để chuẩn bị lại. Không ngoại suy mô hình thật.|Stage is outside the curve range. For a synthetic demo, select “Prepare synthetic curves for 18 RMUs” to prepare a new range. Real models are not extrapolated.
 FLOW_STATION|보정 자료의 관측소와 현재 수위 관측소가 다릅니다.|Trạm hiệu chỉnh khác trạm quan trắc hiện tại.|The observation station does not match the calibration.
 FLOW_DATUM|측정 지점과 수위 기준면 근거가 필요합니다.|Cần vị trí đo và căn cứ mốc nước.|Measurement site and stage datum evidence are required.
 FLOW_NOT_VERIFIED|실제 계획에는 독립 검증된 현장 모형이 필요합니다.|Kế hoạch thật cần mô hình tại chỗ đã xác minh độc lập.|Real planning requires an independently reviewed field model.

@@ -1045,7 +1045,7 @@
       const generated=await window.MekongWorkspace.prepareDemoSupply(weekStarts);
       navigate('calendar');renderCalendar();
       toast(window.MekongI18n.t('stageDemoReady').replace('{count}',generated));
-    }catch(err){toast(window.MekongI18n.t(err.code||err.message));}
+    }catch(err){if(String(err.code||err.message).startsWith('FLOW_'))window.MekongPortal?.navigate('watermodel');toast(window.MekongI18n.t(err.code||err.message));}
     finally{button.disabled=false;button.textContent=originalLabel;}
   }
   async function loadStageAllocationDemo(){
