@@ -53,7 +53,7 @@ WORKFLOW_COOP_REVIEW|협동조합 급수이행 검토|Hợp tác xã xét thực
 WORKFLOW_COOP_RULE|시즌 전체 의무의 독립 검증이 완료되어야 서버가 접수합니다. 금전 지급 승인은 별도입니다.|Máy chủ chỉ nhận khi mọi nghĩa vụ mùa vụ đã được xác minh độc lập. Phê duyệt thanh toán là bước riêng.|The server requires independent verification of every seasonal obligation. Payment authorization is separate.
 WORKFLOW_APPROVED_TERMS_REQUIRED|승인된 시즌·수량·급수 기한이 필요합니다. 과거 계획은 수정하지 않습니다.|Cần mùa vụ, lượng và hạn đã duyệt; không sửa kế hoạch quá khứ.|Approved season, quantities and deadlines are required. Historical plans are preserved.
 WORKFLOW_SCHEDULE_TITLE|AWD 계획에 연결된 승인 급수 변경|Thay đổi cấp nước đã duyệt gắn với AWD|Approved delivery changes linked to AWD
-WORKFLOW_SCHEDULE_HELP|아래 일정은 서버에서 승인·게시된 운영 일정입니다. 위 AWD 물수요와 배분 수량 계산은 그대로 유지됩니다.|Dưới đây là lịch vận hành đã duyệt trên máy chủ. Nhu cầu AWD và lượng phân bổ phía trên được giữ nguyên.|These are server-published operating changes. AWD demand and allocated volumes above are preserved.
+WORKFLOW_SCHEDULE_HELP|사건별 원 일정과 승인된 변경 시각을 확인합니다.|Xem lịch gốc và giờ cấp nước điều chỉnh đã duyệt theo hồ sơ.|Compare original and approved delivery times by case.
 WORKFLOW_ORIGINAL|원 일정|Lịch gốc|Original time
 WORKFLOW_REVISED|승인 변경 일정|Lịch sửa đã duyệt|Approved revised time
 WORKFLOW_NO_CHANGES|게시된 일정 변경이 없습니다.|Chưa có thay đổi lịch công bố.|No published schedule changes.
@@ -153,6 +153,11 @@ STOP_AUTHORIZATION_REQUIRED|운영자의 승인된 중단 절차가 필요합니
 CASE_APPROVED_ACCOUNT|공동 사건을 접수하거나 처리하려면 해당 역할의 승인된 계정으로 로그인하세요.|Đăng nhập bằng tài khoản đã duyệt cho vai trò tương ứng để gửi hoặc xử lý hồ sơ.|Sign in with an approved account for your role to submit or handle a shared case.
 CASE_PROPOSED_TIME|변경 제안 일정|Lịch thay đổi đề xuất|Proposed revised time
 CASE_PUBLISH_REASON|게시 사유|Lý do công bố|Publication reason
+CASE_REFERENCE|접수번호|Mã hồ sơ|Case ID
+CASE_OPEN_SCHEDULE|전체 관개 시간표 보기|Xem toàn bộ lịch tưới|View all irrigation schedules
+CASE_HISTORY_ACTION|처리 내역|Nội dung xử lý|Action
+CASE_HISTORY_TIME|처리 시각|Thời gian xử lý|Action time
+CASE_HISTORY_RAW|감사 원본 기록|Hồ sơ kiểm toán gốc|Raw audit record
 CASE_LINKED_REQUEST|연결된 급수 요청|Yêu cầu cấp nước được liên kết|Linked water request
 CASE_REPORTED_SALINITY|신고 염도·계측 출처 (독립 검증 전)|Độ mặn và nguồn đo trong phản ánh (chưa xác minh độc lập)|Reported salinity and measurement source (pending independent review)
 CASE_FARMER_REPLY|농가 회신|Phản hồi của nông hộ|Farmer reply

@@ -1,18 +1,26 @@
-#workflowDeliveryPanel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;padding:18px;background:#f7faf7;border:1px solid #dce8de;border-radius:12px}
-#workflowDeliveryPanel form h3,#workflowDeliveryPanel form p{grid-column:1/-1;margin:0}
-#workflowDeliveryPanel form button{align-self:end;min-height:44px}
-#workflowDeliveryPanel label{min-width:0;display:flex;flex-direction:column;gap:8px}
-#workflowDeliveryPanel input,#workflowDeliveryPanel select{width:100%;min-height:44px;box-sizing:border-box;padding:10px;border:1px solid #bad1c3;border-radius:8px;background:white;font:inherit}
-#workflowDeliveryPanel .workspace-notice,.risk-case-item{padding:20px 0;border-top:1px solid #dce8de;overflow-wrap:anywhere}
-.risk-case-item>label{display:block;margin:12px 0}
-.risk-case-item input,.risk-case-item select{max-width:100%;min-height:42px;box-sizing:border-box}
-.risk-case-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
-.risk-case-history{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:12px}
-.risk-overdue{background:#fff4df;color:#7a4f04;padding:12px;border-radius:8px}
-#workflowBenefitGate article{padding:10px 0;border-top:1px solid #dce8de}
-#workflowCalendar th,#workflowCalendar td{padding:12px;text-align:left;border-bottom:1px solid #dce8de;white-space:nowrap}
-@media(max-width:700px){#workflowDeliveryPanel form{grid-template-columns:minmax(0,1fr);padding:12px}.risk-case-actions button{width:100%}}
-
-.risk-handoff{background:#e9f5ed;border-left:3px solid #246a4d;padding:10px 12px;color:#164934}
-.risk-action-error{color:#a1372d;margin-top:6px}
-.risk-action-error:empty{display:none}
+#workflowDeliveryPanel .benefit-request-queue { margin-top: 14px; }
+#workflowDeliveryPanel form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 14px 0; padding-top: 12px; border-top: 1px solid #edf1ed; }
+#workflowDeliveryPanel form h3, #workflowDeliveryPanel form p { grid-column: 1 / -1; margin: 0; }
+#workflowDeliveryPanel form button { align-self: end; justify-self: start; }
+#workflowDeliveryPanel summary { cursor: pointer; }
+#workflowDeliveryPanel .benefit-operation-top h3, .risk-case-item .benefit-operation-top h3, .risk-form-heading h3 { margin: 0; font-size: 13px; }
+#workflowDeliveryPanel .benefit-state, .risk-case-item .benefit-state { white-space: normal; }
+.risk-case-item { overflow-wrap: anywhere; }
+.risk-case-fields { margin-top: 12px; }
+.risk-case-item .full, #riskCaseRequestsPanel form .full, .risk-case-detail { grid-column: 1 / -1; }
+.risk-case-detail { margin-top: 8px; }
+.risk-case-detail .table-wrap { margin-bottom: 10px; }
+.risk-case-history { white-space: pre-wrap; max-height: 220px; overflow: auto; font-size: 12px; }
+.risk-overdue, .risk-handoff { margin: 10px 0; padding: 10px 12px; border-radius: 8px; font-size: 12px; }
+.risk-overdue { background: #fff4df; color: #7a4f04; }
+.risk-handoff { background: #e9f5ed; border-left: 3px solid #246a4d; color: #164934; }
+.risk-action-error { color: #a1372d; margin-top: 6px; }
+.risk-action-error:empty { display: none; }
+.risk-case-actions { margin-top: 12px; }
+#workflowBenefitGate article { padding: 10px 0; border-top: 1px solid #dce8de; }
+#workflowCalendar .table-wrap { margin-top: 12px; }
+#workflowCalendar td:first-child { min-width: 130px; overflow-wrap: anywhere; }
+@media (max-width: 650px) {
+  #workflowDeliveryPanel form { grid-template-columns: 1fr; }
+  .risk-case-actions > * { width: 100%; }
+}

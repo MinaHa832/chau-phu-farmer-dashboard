@@ -105,6 +105,8 @@ async function testGuestPlatform(browser, base) {
     await role('farmer');
     await nav('requests');
     const form = page.locator('#riskCaseNewForm');
+    assert.match(await form.getAttribute('class'), /benefit-request-form/);
+    assert.match(await field(form, 'caseType').locator('..').getAttribute('class'), /benefit-field/);
     await field(form, 'caseType').selectOption('DELIVERY_DELAY');
     await field(form, 'linkedRequestId').selectOption('REQ-100');
     await field(form, 'requestedDeliveryAt').fill(current.startDate + 'T08:00');
@@ -143,10 +145,18 @@ async function testGuestPlatform(browser, base) {
     await nav('requests');
     const originalPlan = (await snapshot('/api/shared')).planning.plan;
     await advance(id, 'case.platform.publish', 'PLAN_PUBLISHED');
-    await nav('schedule');
-    await page.locator('#workflowCalendar tr').filter({ hasText: farm }).waitFor();
+    await card(id).getByRole('link', { name: '전체 관개 시간표 보기' }).click();
+    await page.locator('#page-portal-schedule.active #portalScheduleTable table').waitFor();
+    const approvedRow = page.locator('#workflowCalendar [data-calendar-case="' + id + '"]');
+    await approvedRow.waitFor({ timeout: 10000 });
+    const expected = (await snapshot('/api/cases')).cases.find(row => row.caseId === id).planning;
+    const displayed = await approvedRow.locator('td').allTextContents();
+    assert.equal(displayed[0], id);
+    assert.equal(displayed[3], expected.originalDeliveryAt);
+    assert.equal(displayed[4], expected.revisedDeliveryAt);
+    assert.equal(await page.locator('#portalScheduleContent').evaluate(node => node.firstElementChild.id), 'workflowCalendar');
     assert.deepEqual((await snapshot('/api/shared')).planning.plan, originalPlan);
-    console.log('GUEST_PLATFORM_STEPS_11_14 case, triage, proposal and approval saved');
+    console.log('GUEST_PLATFORM_STEPS_11_14 approval opens the existing timetable with the same case and revised time');
 
     await role('operator');
     await nav('requests');
@@ -193,6 +203,7 @@ async function testGuestPlatform(browser, base) {
     await nav('requests');
     assert.equal((await snapshot('/api/cases')).cases.find(row => row.caseId === id).status, 'CLOSED');
     assert.match(await card(id).innerText(), /농가 확인 완료/);
+    assert.match(await card(id).getAttribute('class'), /benefit-request-card/);
     assert.deepEqual(protectedRequests, []);
     assert.deepEqual(errors, []);
     console.log('GUEST_PLATFORM_STEPS_15_16 verified, notified, confirmed and closed with no protected requests');
