@@ -5,12 +5,12 @@
 (function(root){
  let data={cases:[],caseNotices:[]},loaded=false,fetching=false,lastError='',lastFetch=0;
  let identity='',generation=0,snapshotRevision=0;
- const pendingFeasibility=new Set();
+ const pendingCooperativeReviews=new Set();
  const client=()=>root.MekongWorkflowClient;
  const label=value=>root.MekongI18n?.t(value)||value;
  function resetIdentity(){
   const next=client().identity();if(next===identity)return false;
-  identity=next;generation++;pendingFeasibility.clear();data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
+  identity=next;generation++;pendingCooperativeReviews.clear();data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
   for(const id of ['riskCaseRequestsPanel','riskCaseFarmerHome','riskCaseManagerReports','riskCaseScheduleOverlay']){
    const node=document.getElementById(id);if(node){rendered.delete(node);node.replaceChildren();}
   }
@@ -25,26 +25,27 @@
  const currentCases=()=>Array.isArray(data.cases)?data.cases:[];
  const noticeFor=id=>(data.caseNotices||[]).filter(n=>n.caseId===id);
  const rendered=new WeakMap();
- const feasibilityCards='[data-risk-stage="TRIAGED"]';
- const feasibilityControls='[data-risk-reason],select[name="connectionStatus"],select[name="facilityStatus"],select[name="qualityStatus"]';
+ const cooperativeCards='[data-risk-cooperative-stage]';
+ const cooperativeControls='[data-risk-reason],[data-risk-approved-delay],select';
  function content(node,html){
   if(rendered.get(node)===html)return;
   const drafts=new Map();
-  for(const card of node.querySelectorAll?.(feasibilityCards)||[]){
-   const controls=[...card.querySelectorAll(feasibilityControls)];
+  for(const card of node.querySelectorAll?.(cooperativeCards)||[]){
+   const controls=[...card.querySelectorAll(cooperativeControls)];
    const active=controls.indexOf(document.activeElement);
    const input=controls[active];
-   const feedback=card.querySelector('[data-feasibility-error]');
-   drafts.set(card.dataset.riskCard,{values:controls.map(field=>field.value),active,
+   const feedback=card.querySelector('[data-risk-cooperative-error]');
+   drafts.set(card.dataset.riskCard,{stage:card.dataset.riskCooperativeStage,
+    values:controls.map(field=>field.type==='checkbox'?field.checked:field.value),active,
     start:input?.selectionStart,end:input?.selectionEnd,error:feedback?.textContent||''});
   }
   node.innerHTML=html;rendered.set(node,html);
-  for(const card of node.querySelectorAll?.(feasibilityCards)||[]){
+  for(const card of node.querySelectorAll?.(cooperativeCards)||[]){
    const draft=drafts.get(card.dataset.riskCard);
-   if(!draft)continue;
-   const controls=[...card.querySelectorAll(feasibilityControls)];
-   controls.forEach((field,index)=>{if(index<draft.values.length)field.value=draft.values[index];});
-   const feedback=card.querySelector('[data-feasibility-error]');
+   if(draft?.stage!==card.dataset.riskCooperativeStage)continue;
+   const controls=[...card.querySelectorAll(cooperativeControls)];
+   controls.forEach((field,index)=>{field[field.type==='checkbox'?'checked':'value']=draft.values[index];});
+   const feedback=card.querySelector('[data-risk-cooperative-error]');
    if(feedback)feedback.textContent=draft.error;
    const input=controls[draft.active];
    if(input){
@@ -105,7 +106,7 @@
   return opts.map(([id,title],index)=>
     '<button type="button" class="btn btn-'+(!index&&!id.includes('dispute')?'primary':'secondary')+
     ' btn-small" data-risk-action="'+esc(id)+'" data-risk-case="'+esc(c.caseId)+'"'+
-    (id==='case.feasibility'&&pendingFeasibility.has(c.caseId)?' disabled':'')+'>'+esc(label(title))+'</button>').join('');
+    (pendingCooperativeReviews.has(c.caseId)?' disabled':'')+'>'+esc(label(title))+'</button>').join('');
  }
  const auditTitles=new Map([
   ...Object.values(actions).flatMap(stages=>Object.values(stages).flat()),
@@ -153,14 +154,14 @@
   const evidence=who!=='farmer'&&c.operatorDecision?.evidence?
    '<p class="benefit-record-meta">'+esc(label('CASE_OPERATOR_EVIDENCE'))+' <span data-user-content>'+esc(c.operatorDecision.evidence)+'</span></p>':'';
   const notices=noticeFor(c.caseId).map(n=>'<p class="benefit-record-meta">고지 '+esc(n.id)+' · '+esc(label(n.channel==='paper'?'paperChannel':'appChannel'))+' · '+esc(label(({issued:'noticeIssued',delivered:'noticeDelivered',acknowledged:'noticeAcknowledged'})[n.status]||n.status))+' · '+esc(n.createdAt)+'</p>').join('');
-  const editingFeasibility=who==='cooperative'&&c.status==='TRIAGED';
+  const cooperativeReview=who==='cooperative'&&['RECEIVED','TRIAGED'].includes(c.status);
   const handedOff=who==='cooperative'&&c.status==='FEASIBILITY_REVIEW'&&c.feasibility?.reviewedAt;
   const tone=c.farmerReply?.status==='DISPUTED'?' disputed':c.status==='CLOSED'||c.status==='RESOLVED'?' verified':'';
   const actionButtons=formForRole(c,who);
   const buttons=actionButtons+(who==='platform'&&c.planning?scheduleLink():'');
-  const controls=actionButtons?caseFields(c,who,editingFeasibility,handedOff):'';
+  const controls=actionButtons?caseFields(c,who,cooperativeReview,handedOff):'';
   return '<article class="benefit-request-card risk-case-item" data-risk-card="'+esc(c.caseId)+'"'+
-   (editingFeasibility?' data-risk-stage="TRIAGED"':'')+'>'+
+   (cooperativeReview?' data-risk-cooperative-stage="'+esc(c.status)+'"':'')+'>'+
    '<div class="benefit-operation-top"><div><h3><strong>'+esc(c.caseId)+'</strong></h3><small>'+
    esc(label(c.caseType))+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</small></div>'+
    '<span class="benefit-state'+tone+'">'+esc(statusText(c))+'</span></div>'+
@@ -176,19 +177,21 @@
    (handedOff?'<p class="risk-handoff" role="status">'+esc(label('CASE_FEASIBILITY_HANDOFF'))+'</p>':'')+
    (controls?'<div class="benefit-operation-fields risk-case-fields">'+controls+'</div>':'')+
    (buttons?'<div class="benefit-card-actions risk-case-actions">'+buttons+'</div>':'')+
-   (editingFeasibility?'<p class="risk-action-error" data-feasibility-error role="alert"></p>':'')+
+   (cooperativeReview?'<p class="risk-action-error" data-risk-cooperative-error role="alert"></p>':'')+
    (who!=='farmer'&&c.history?.length?auditHistory(c.history):'')+'</article>';
  }
- function caseFields(c,who,editingFeasibility,handedOff){
+ function caseFields(c,who,cooperativeReview,handedOff){
   const fields=[];
   if(!handedOff){
    const reason=who==='farmer'?'회신·이의 사유':'처리 사유·확인 증빙';
-   const hint=editingFeasibility?'<small>'+esc(label('CASE_FEASIBILITY_REASON_HINT'))+'</small>':'';
+   const hint=cooperativeReview?'<small>'+esc(label('CASE_COOPERATIVE_REASON_HINT'))+'</small>':'';
    fields.push(field(reason,hint+'<input type="text" data-risk-reason maxlength="1000" placeholder="'+
     esc(label(who==='farmer'?'확인 내용 또는 이의 사유':'필수 증빙 및 판단 근거'))+'">',{full:true}));
   }
-  if(who==='cooperative'&&c.status==='RECEIVED')fields.push(field('CASE_APPROVED_DELAY','<input type="checkbox" data-risk-approved-delay>',{check:true}));
-  if(editingFeasibility)fields.push(
+  if(cooperativeReview&&c.status==='RECEIVED')fields.push(
+   field('CASE_APPROVED_DELAY','<input type="checkbox" data-risk-approved-delay>',{check:true}),
+   '<p class="benefit-record-meta full">'+esc(label('CASE_TRIAGE_NEXT'))+'</p>');
+  if(cooperativeReview&&c.status==='TRIAGED')fields.push(
    feasibilityField('connectionStatus','CASE_CONNECTION',[['CONNECTED','CASE_CONNECTED'],['DISCONNECTED','CASE_DISCONNECTED']]),
    feasibilityField('facilityStatus','CASE_FACILITY',[['AVAILABLE','CASE_AVAILABLE'],['UNAVAILABLE','CASE_UNAVAILABLE']]),
    feasibilityField('qualityStatus','CASE_WATER_QUALITY',[['CAUTION','CAUTION'],['RECHECK_REQUIRED','RECHECK_REQUIRED']]));
@@ -328,9 +331,8 @@
   const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
   const card=btn.closest('[data-risk-card]'),note=card.querySelector('[data-risk-reason]')?.value?.trim()||'';
   const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
-  if(act==='case.triage')extra.approvedDelayConfirmed=card.querySelector('[data-risk-approved-delay]')?.checked===true;
-  if(act==='case.feasibility'){
-   await saveFeasibility(c,card,btn,note);
+  if(act==='case.triage'||act==='case.feasibility'){
+   await saveCooperativeReview(act,c,card,btn,note);
    return;
   }
   if(act==='case.operator.decide')Object.assign(extra,{decision:card.querySelector('[data-risk-decision]').value,
@@ -383,9 +385,9 @@
   try{await command(act,c,extra);}catch(error){lastError=error.message;render();}
   finally{btn.disabled=false;}
  }
- async function saveFeasibility(record,card,button,note){
-  if(pendingFeasibility.has(record.caseId))return;
-  const feedback=card.querySelector('[data-feasibility-error]');
+ async function saveCooperativeReview(action,record,card,button,note){
+  if(pendingCooperativeReviews.has(record.caseId))return;
+  const feedback=card.querySelector('[data-risk-cooperative-error]');
   const input=card.querySelector('[data-risk-reason]');
   if(Array.from(note).length<5){
    feedback.textContent=label('EVIDENCE_REQUIRED');
@@ -394,27 +396,31 @@
   }
 
   const extra={reason:note};
-  for(const name of ['connectionStatus','facilityStatus','qualityStatus']){
-   extra[name]=card.querySelector('select[name="'+name+'"]')?.value||'UNVERIFIED';
+  if(action==='case.triage'){
+   extra.approvedDelayConfirmed=card.querySelector('[data-risk-approved-delay]').checked;
+  }else{
+   for(const name of ['connectionStatus','facilityStatus','qualityStatus']){
+    extra[name]=card.querySelector('select[name="'+name+'"]').value;
+   }
   }
   const started=generation;
-  pendingFeasibility.add(record.caseId);
+  pendingCooperativeReviews.add(record.caseId);
   button.disabled=true;
   feedback.textContent='';
   try{
-   await command('case.feasibility',record,extra);
+   await command(action,record,extra);
   }catch(error){
    if(started!==generation||error.message==='SESSION_CHANGED')return;
-   const current=[...document.querySelectorAll(feasibilityCards)]
+   const current=[...document.querySelectorAll(cooperativeCards)]
     .find(item=>item.dataset.riskCard===record.caseId&&!item.closest('[hidden]'));
-   const target=current?.querySelector('[data-feasibility-error]');
+   const target=current?.querySelector('[data-risk-cooperative-error]');
    if(target)target.textContent=label(error.message);
    if(['VERSION_CONFLICT','INVALID_TRANSITION'].includes(error.message))refresh(true);
   }finally{
    if(started===generation){
-    pendingFeasibility.delete(record.caseId);
-    document.querySelectorAll('[data-risk-action="case.feasibility"]').forEach(control=>{
-     if(control.dataset.riskCase===record.caseId)control.disabled=false;
+    pendingCooperativeReviews.delete(record.caseId);
+    document.querySelectorAll(cooperativeCards).forEach(item=>{
+     if(item.dataset.riskCard===record.caseId)item.querySelector('[data-risk-action]').disabled=false;
     });
    }
   }

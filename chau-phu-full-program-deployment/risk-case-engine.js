@@ -109,7 +109,7 @@ function evaluateResponseDeadline(caseRecord,nowIso=new Date().toISOString()){
  const points=[['ACKNOWLEDGEMENT',targets.acknowledgeMinutes,'acknowledgedAt'],
                ['FIELD_CHECK',targets.fieldStartMinutes,'fieldCheckStartedAt'],
                ['INTERIM_DECISION',targets.decisionMinutes,'operatorDecidedAt']];
- const milestones=points.filter(([,minutes])=>minutes!==null).map(([name,minutes,key])=>{
+ const milestones=points.filter(([,minutes])=>Number.isFinite(minutes)).map(([name,minutes,key])=>{
   const dueMs=received+minutes*60000,done=timestamp(caseRecord[key],key);
   return {milestone:name,dueAt:new Date(dueMs).toISOString(),
    status:done===null?(now>dueMs?'OVERDUE':'PENDING'):(done>dueMs?'COMPLETED_LATE':'MET'),

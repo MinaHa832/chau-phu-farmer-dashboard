@@ -172,7 +172,8 @@ CASE_DISCONNECTED|연결되지 않음|Không có kết nối|Disconnected
 CASE_FACILITY|펌프·시설 상태 검토|Kiểm tra tình trạng bơm và công trình|Pump and facility review
 CASE_AVAILABLE|가동 가능 확인|Đã xác nhận có thể vận hành|Availability confirmed
 CASE_UNAVAILABLE|가동 불가|Không thể vận hành|Unavailable
-CASE_FEASIBILITY_REASON_HINT|5자 이상 필수|Bắt buộc ít nhất 5 ký tự|At least 5 characters required
+CASE_COOPERATIVE_REASON_HINT|5자 이상 필수|Bắt buộc ít nhất 5 ký tự|At least 5 characters required
+CASE_TRIAGE_NEXT|긴급도 판정을 저장하면 이 카드에서 수로 연결과 시설 상태를 선택할 수 있습니다.|Sau khi lưu phân loại ưu tiên, có thể chọn kết nối kênh và tình trạng công trình trên thẻ này.|Save the priority assessment to select the canal connection and facility status on this card.
 CASE_FEASIBILITY_HANDOFF|저장 완료. 다음 담당자는 펌프 운영자입니다. 역할 바꾸기 → 펌프 운영자 → 급수 요청·처리 확인에서 같은 접수번호의 운영 결정을 기록하세요.|Đã lưu. Người vận hành bơm ghi quyết định cho cùng mã hồ sơ trong mục Yêu cầu và xử lý cấp nước sau khi đổi vai trò.|Saved. Switch to Pump operator, open Requests and deliveries, and record the operating decision for this case.
 CASE_WATER_QUALITY|수질 확인 필요 여부|Có cần xác minh chất lượng nước hay không|Water quality check needed
 `;
