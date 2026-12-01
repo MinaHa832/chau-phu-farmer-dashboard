@@ -117,11 +117,23 @@ async function testGuestPlatform(browser, base) {
     await nav('requests');
     await card(id).locator('[data-risk-approved-delay]').check();
     await advance(id, 'case.triage', 'TRIAGED');
-    await field(card(id), 'connectionStatus').selectOption('CONNECTED');
-    await field(card(id), 'facilityStatus').selectOption('AVAILABLE');
+    const facilityCard = card(id);
+    await field(facilityCard, 'connectionStatus').selectOption('CONNECTED');
+    await field(facilityCard, 'facilityStatus').selectOption('AVAILABLE');
+    const note = facilityCard.locator('[data-risk-reason]');
+    await note.fill('확인');
+    await facilityCard.locator('[data-risk-action="case.feasibility"]').click();
+    await facilityCard.locator('[data-feasibility-error]').filter({ hasText: '증빙을 5자 이상 입력해 주세요.' }).waitFor();
+    assert.equal(await note.inputValue(), '확인');
+    assert.equal(await field(facilityCard, 'connectionStatus').inputValue(), 'CONNECTED');
+    assert.equal(await field(facilityCard, 'facilityStatus').inputValue(), 'AVAILABLE');
     await advance(id, 'case.feasibility', 'FEASIBILITY_REVIEW');
+    await facilityCard.locator('.risk-handoff').filter({ hasText: /저장 완료.*펌프 운영자/ }).waitFor();
     await role('operator');
     await nav('requests');
+    await card(id).locator('[data-risk-action="case.operator.decide"]').waitFor();
+    console.log('GUEST_PLATFORM_STEP_12 short evidence feedback, retained input and pump-operator handoff');
+
     await card(id).locator('[data-risk-decision]').selectOption('REDELIVERY');
     await card(id).locator('[data-risk-time]').fill(current.startDate + 'T10:00');
     await card(id).locator('[data-risk-evidence]').fill('연결 수로 확인, 공급 가능량 100m³');

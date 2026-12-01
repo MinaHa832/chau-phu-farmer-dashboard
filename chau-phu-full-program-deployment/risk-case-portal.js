@@ -4,12 +4,13 @@
  */
 (function(root){
  let data={cases:[],caseNotices:[]},loaded=false,fetching=false,lastError='',lastFetch=0;
- let identity='',generation=0;
+ let identity='',generation=0,snapshotRevision=0;
+ const pendingFeasibility=new Set();
  const client=()=>root.MekongWorkflowClient;
  const label=value=>root.MekongI18n?.t(value)||value;
  function resetIdentity(){
   const next=client().identity();if(next===identity)return false;
-  identity=next;generation++;data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
+  identity=next;generation++;pendingFeasibility.clear();data={cases:[],caseNotices:[]};loaded=false;fetching=false;lastError='';lastFetch=0;
   for(const id of ['riskCaseRequestsPanel','riskCaseFarmerHome','riskCaseManagerReports','riskCaseScheduleOverlay']){
    const node=document.getElementById(id);if(node){rendered.delete(node);node.replaceChildren();}
   }
@@ -24,7 +25,34 @@
  const currentCases=()=>Array.isArray(data.cases)?data.cases:[];
  const noticeFor=id=>(data.caseNotices||[]).filter(n=>n.caseId===id);
  const rendered=new WeakMap();
- function content(node,html){if(rendered.get(node)!==html){node.innerHTML=html;rendered.set(node,html);}}
+ const feasibilityCards='[data-risk-stage="TRIAGED"]';
+ const feasibilityControls='[data-risk-reason],select[name="connectionStatus"],select[name="facilityStatus"],select[name="qualityStatus"]';
+ function content(node,html){
+  if(rendered.get(node)===html)return;
+  const drafts=new Map();
+  for(const card of node.querySelectorAll?.(feasibilityCards)||[]){
+   const controls=[...card.querySelectorAll(feasibilityControls)];
+   const active=controls.indexOf(document.activeElement);
+   const input=controls[active];
+   const feedback=card.querySelector('[data-feasibility-error]');
+   drafts.set(card.dataset.riskCard,{values:controls.map(field=>field.value),active,
+    start:input?.selectionStart,end:input?.selectionEnd,error:feedback?.textContent||''});
+  }
+  node.innerHTML=html;rendered.set(node,html);
+  for(const card of node.querySelectorAll?.(feasibilityCards)||[]){
+   const draft=drafts.get(card.dataset.riskCard);
+   if(!draft)continue;
+   const controls=[...card.querySelectorAll(feasibilityControls)];
+   controls.forEach((field,index)=>{if(index<draft.values.length)field.value=draft.values[index];});
+   const feedback=card.querySelector('[data-feasibility-error]');
+   if(feedback)feedback.textContent=draft.error;
+   const input=controls[draft.active];
+   if(input){
+    input.focus({preventScroll:true});
+    if(draft.start!=null)input.setSelectionRange(draft.start,draft.end);
+   }
+  }
+ }
  function section(parent,id){
   if(!parent)return null;
   let el=parent.querySelector('#'+id);
@@ -39,7 +67,7 @@
  }
  const actions={
   cooperative:{RECEIVED:[['case.triage','신고 접수·긴급도 판정']],
-    TRIAGED:[['case.feasibility','시설·공급 가능성 검토']],
+    TRIAGED:[['case.feasibility','시설·공급 가능성 검토 저장']],
     CORRECTIVE_ACTION_REQUIRED:[['case.cooperative.recheck','현장 재검토 요청']],
     RESOLVED:[['case.cooperative.close','사건 종료']]},
   operator:{FEASIBILITY_REVIEW:[['case.operator.decide','운영 결정 기록']],
@@ -67,7 +95,8 @@
     c.facilityState?.resumeStatus==='RESUME_REVIEW_READY')
    opts.push(['case.operator.safety.resume','운영권자 실제 재개 기록']);
   return opts.map(([id,label])=>
-    '<button type="button" class="btn btn-secondary btn-small" data-risk-action="'+esc(id)+'" data-risk-case="'+esc(c.caseId)+'">'+esc(label)+'</button>').join('');
+    '<button type="button" class="btn btn-secondary btn-small" data-risk-action="'+esc(id)+'" data-risk-case="'+esc(c.caseId)+'"'+
+    (id==='case.feasibility'&&pendingFeasibility.has(c.caseId)?' disabled':'')+'>'+esc(label)+'</button>').join('');
  }
  function caseCard(c,who){
   const versions=c.previousPlanning?'<p>원 계획: '+esc(c.previousPlanning.originalDeliveryAt||'미등록')+
@@ -90,7 +119,10 @@
    '<p>'+esc(label('CASE_OPERATOR_EVIDENCE'))+' <span data-user-content>'+esc(c.operatorDecision.evidence)+'</span></p>':'';
   const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(label(n.channel==='paper'?'paperChannel':'appChannel'))+' · '+esc(label(({issued:'noticeIssued',delivered:'noticeDelivered',acknowledged:'noticeAcknowledged'})[n.status]||n.status))+' · '+esc(n.createdAt)+'</p>').join('');
   const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history" data-user-content>'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
-  return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
+  const editingFeasibility=who==='cooperative'&&c.status==='TRIAGED';
+  const handedOff=who==='cooperative'&&c.status==='FEASIBILITY_REVIEW'&&c.feasibility?.reviewedAt;
+  return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"'+
+   (editingFeasibility?' data-risk-stage="TRIAGED"':'')+'><h3>'+esc(c.caseId)+'</h3>'+
    '<p><b>'+esc(statusText(c))+'</b> · '+esc(label(c.caseType))+' · '+esc(c.farmId)+' / '+esc(c.rmu)+'</p>'+
    (c.responseDeadline?.overdue?
      '<p role="alert" class="risk-overdue">OVERDUE — 시범 처리목표 경과, 담당자 재확인 필요. 법정 위반 판정 아님.</p>':'')+
@@ -101,10 +133,13 @@
    '<p>운영자 결정: '+esc(label(c.operatorDecision?.decision||'확인 대기'))+
     ' · 사유 <span data-user-content>'+esc(c.operatorDecision?.reason||'미등록')+'</span></p>'+
     evidence+versions+proposal+changed+delivery+reply+notices+history+
-   (who==='farmer'?'':'<label>처리 사유·확인 증빙<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
+   (handedOff?'<p class="risk-handoff" role="status">'+esc(label('CASE_FEASIBILITY_HANDOFF'))+'</p>':'')+
+   (who==='farmer'||handedOff?'':'<label>처리 사유·확인 증빙'+
+    (editingFeasibility?' <small>'+esc(label('CASE_FEASIBILITY_REASON_HINT'))+'</small>':'')+
+    '<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
    (who==='cooperative'&&c.status==='RECEIVED'?
     '<label><input type="checkbox" data-risk-approved-delay>'+esc(label('CASE_APPROVED_DELAY'))+'</label>':'')+
-   (who==='cooperative'&&c.status==='TRIAGED'?
+   (editingFeasibility?
     feasibilityField('connectionStatus','CASE_CONNECTION',[
      ['CONNECTED','CASE_CONNECTED'],['DISCONNECTED','CASE_DISCONNECTED']])+
     feasibilityField('facilityStatus','CASE_FACILITY',[
@@ -142,7 +177,8 @@
       '<label>재측정시각<input data-risk-retest-at type="datetime-local"></label>':'')+
    (who==='farmer'?
     '<label>회신·이의 사유<input data-risk-reason type="text" maxlength="1000" placeholder="확인 내용 또는 이의 사유"></label>':'')+
-   '<div class="risk-case-actions">'+formForRole(c,who)+'</div></article>';
+   '<div class="risk-case-actions">'+formForRole(c,who)+'</div>'+
+   (editingFeasibility?'<p class="risk-action-error" data-feasibility-error role="alert"></p>':'')+'</article>';
  }
  function farmerForm(){
   const requests=root.MekongBenefit?.getState()?.requests||[];
@@ -230,14 +266,14 @@
   resetIdentity();
   if(!client().active()||fetching)return;
   if(!force&&Date.now()-lastFetch<3500)return;
-  const ownGeneration=generation;
+  const ownGeneration=generation,ownRevision=snapshotRevision;
   fetching=true;
   try{
-   const next=await api();if(ownGeneration!==generation)return;
+   const next=await api();if(ownGeneration!==generation||ownRevision!==snapshotRevision)return;
    const changed=!loaded||lastError||JSON.stringify(data)!==JSON.stringify(next);
    data=next;loaded=true;lastError='';lastFetch=Date.now();if(changed)render();
   }
-  catch(err){if(ownGeneration===generation&&err.message!=='SESSION_CHANGED'){lastError=err.message;render();}}
+  catch(err){if(ownGeneration===generation&&ownRevision===snapshotRevision&&err.message!=='SESSION_CHANGED'){lastError=err.message;render();}}
   finally{if(ownGeneration===generation)fetching=false;}
  }
  async function command(action,c,extra={}){
@@ -246,7 +282,7 @@
     'case.manager.safety.resumeReview','case.operator.safety.resume'].includes(action);
   const result=await api('POST',{action,
     expectedVersion:safety?(c._safetyVersion??0):(c._version??0),data:payload});
-  data=result;loaded=true;lastError='';render();
+  snapshotRevision++;data=result;loaded=true;lastError='';render();
   // Case notices use the existing shared notices store. Refresh it immediately,
   // rather than leaving the notice screen empty until the next background poll.
   if(action==='case.notice.issue')await root.MekongCloud.refresh({force:true});
@@ -262,9 +298,8 @@
   const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
   if(act==='case.triage')extra.approvedDelayConfirmed=card.querySelector('[data-risk-approved-delay]')?.checked===true;
   if(act==='case.feasibility'){
-   for(const name of ['connectionStatus','facilityStatus','qualityStatus']){
-    extra[name]=card.querySelector('select[name="'+name+'"]')?.value||'UNVERIFIED';
-   }
+   await saveFeasibility(c,card,btn,note);
+   return;
   }
   if(act==='case.operator.decide')Object.assign(extra,{decision:card.querySelector('[data-risk-decision]').value,
     proposedDeliveryAt:iso(card.querySelector('[data-risk-time]').value),
@@ -316,6 +351,42 @@
   try{await command(act,c,extra);}catch(error){lastError=error.message;render();}
   finally{btn.disabled=false;}
  }
+ async function saveFeasibility(record,card,button,note){
+  if(pendingFeasibility.has(record.caseId))return;
+  const feedback=card.querySelector('[data-feasibility-error]');
+  const input=card.querySelector('[data-risk-reason]');
+  if(Array.from(note).length<5){
+   feedback.textContent=label('EVIDENCE_REQUIRED');
+   input.focus();
+   return;
+  }
+
+  const extra={reason:note};
+  for(const name of ['connectionStatus','facilityStatus','qualityStatus']){
+   extra[name]=card.querySelector('select[name="'+name+'"]')?.value||'UNVERIFIED';
+  }
+  const started=generation;
+  pendingFeasibility.add(record.caseId);
+  button.disabled=true;
+  feedback.textContent='';
+  try{
+   await command('case.feasibility',record,extra);
+  }catch(error){
+   if(started!==generation||error.message==='SESSION_CHANGED')return;
+   const current=[...document.querySelectorAll(feasibilityCards)]
+    .find(item=>item.dataset.riskCard===record.caseId&&!item.closest('[hidden]'));
+   const target=current?.querySelector('[data-feasibility-error]');
+   if(target)target.textContent=label(error.message);
+   if(['VERSION_CONFLICT','INVALID_TRANSITION'].includes(error.message))refresh(true);
+  }finally{
+   if(started===generation){
+    pendingFeasibility.delete(record.caseId);
+    document.querySelectorAll('[data-risk-action="case.feasibility"]').forEach(control=>{
+     if(control.dataset.riskCase===record.caseId)control.disabled=false;
+    });
+   }
+  }
+ }
  async function onSubmit(event){
   if(demo())return;
   if(event.target.id==='riskPolicyForm'){
@@ -348,7 +419,7 @@
   };
   submit.disabled=true;
   try{const result=await api('POST',{action:'case.create',expectedVersion:0,data:payload});
-    data=result;loaded=true;lastError='';render();}
+    snapshotRevision++;data=result;loaded=true;lastError='';render();}
   catch(error){lastError=error.message;render();}
   finally{submit.disabled=false;}
  }

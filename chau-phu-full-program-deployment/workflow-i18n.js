@@ -167,6 +167,8 @@ CASE_DISCONNECTED|연결되지 않음|Không có kết nối|Disconnected
 CASE_FACILITY|펌프·시설 상태 검토|Kiểm tra tình trạng bơm và công trình|Pump and facility review
 CASE_AVAILABLE|가동 가능 확인|Đã xác nhận có thể vận hành|Availability confirmed
 CASE_UNAVAILABLE|가동 불가|Không thể vận hành|Unavailable
+CASE_FEASIBILITY_REASON_HINT|5자 이상 필수|Bắt buộc ít nhất 5 ký tự|At least 5 characters required
+CASE_FEASIBILITY_HANDOFF|저장 완료. 다음 담당자는 펌프 운영자입니다. 역할 바꾸기 → 펌프 운영자 → 급수 요청·처리 확인에서 같은 접수번호의 운영 결정을 기록하세요.|Đã lưu. Người vận hành bơm ghi quyết định cho cùng mã hồ sơ trong mục Yêu cầu và xử lý cấp nước sau khi đổi vai trò.|Saved. Switch to Pump operator, open Requests and deliveries, and record the operating decision for this case.
 CASE_WATER_QUALITY|수질 확인 필요 여부|Có cần xác minh chất lượng nước hay không|Water quality check needed
 `;
  const phrases=`
@@ -304,6 +306,7 @@ V61 AWD · 공동펌프 감독|V61 AWD · giám sát bơm chung|V61 AWD · share
 Supabase 운영·공유 모드에서는 추가 감독기록의 서버 저장 및 권한 검증이 연결되지 않았습니다. 해당 시연 입력은 비활성화했습니다. 기존 급수 요청·공급·배분·계정 권한은 그대로 사용합니다.|Trong chế độ Supabase dùng chung, hồ sơ giám sát V61 bổ sung chưa có lưu máy chủ và kiểm tra quyền; đã tắt nhập trình diễn đó. Yêu cầu, cấp nước, phân bổ và quyền tài khoản hiện có vẫn hoạt động.|In shared Supabase mode, additional V61 supervision records do not have server persistence and permission checks; those demo inputs are disabled. Existing requests, delivery, allocation and account permissions remain available.
 급수 위험 신고 처리|Xử lý phản ánh rủi ro cấp nước|Delivery risk case handling
 신고 접수·긴급도 판정|Tiếp nhận và phân loại khẩn cấp|Receive and triage case
+시설·공급 가능성 검토 저장|Lưu đánh giá công trình và khả năng cấp|Save facility and supply review
 시설·공급 가능성 검토|Xét công trình và khả năng cấp|Review facility and supply feasibility
 현장 재검토 요청|Yêu cầu kiểm tra lại hiện trường|Request field recheck
 사건 종료|Đóng hồ sơ|Close case
