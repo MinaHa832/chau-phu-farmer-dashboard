@@ -180,7 +180,6 @@ RMU 18개 경계|Ranh giới 18 RMU|18 RMU boundaries
 관리구역별 농가·물수요 현황|Nông hộ và nhu cầu theo khu|Farms and demand by area
 공간 데이터|Dữ liệu không gian|Spatial data
 방법론 및 원자료 출처|Phương pháp và nguồn gốc|Methods and original sources
-현장 운영 판단에는 사용 금지|Không dùng để quyết định vận hành thực địa|Do not use for field operating decisions
 수자원|Nguồn nước|Water resources
 기상|Thời tiết|Weather
 시범지역 행정 경계|Ranh giới hành chính khu thí điểm|Pilot area administrative boundary

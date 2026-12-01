@@ -1,0 +1,191 @@
+'use strict';
+const assert = require('node:assert/strict');
+
+async function testGuestPlatform(browser, base) {
+  const context = await browser.newContext({ timezoneId: 'Asia/Ho_Chi_Minh', viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  const protectedRequests = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', req => {
+    if (/^\/api\/(?:session|shared|cases|delivery|workflow)$/.test(new URL(req.url()).pathname)) {
+      protectedRequests.push(req.url());
+    }
+  });
+  await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin
+    ? route.continue() : route.abort());
+
+  const nav = name => page.locator('a[data-portal-page="' + name + '"]:visible').first().click();
+  const snapshot = path => page.evaluate(path => window.MekongCloud.requestGuest(path), path);
+  const wait = (path, field, id, status) => page.waitForFunction(async ({ path, field, id, status }) => {
+    const result = await window.MekongCloud.requestGuest(path);
+    return result[field].some(row => (row.caseId === id || row.id === id || row.data?.id === id) &&
+      [row.status, row.complianceStatus, row.data?.status, row.farmerReply?.status].includes(status));
+  }, { path, field, id, status });
+  async function role(name) {
+    if (await page.locator('#cloudLogout').isVisible()) await page.locator('#cloudLogout').click();
+    await page.locator('#cloudGate [data-cloud-stage="' + (name === 'farmer' ? 'farmer' : 'operations') + '"]').click();
+    if (name !== 'farmer') await page.locator('#cloudGate [data-cloud-request-role="' + name + '"]').click();
+    await page.locator('#cloudDemoForm [type="submit"]').click();
+    const active = page.locator('body[data-portal-role="' + name + '"][data-cloud-gate="false"]');
+    try { await active.waitFor({ timeout: 60000 }); }
+    catch (error) {
+      console.log('GUEST_ROLE_DIAGNOSTICS', name, errors, await page.locator('#cloudGate').innerText());
+      throw error;
+    }
+  }
+  const field = (locator, name) => locator.locator('[name="' + name + '"]');
+  const delivery = (farm, week) => page.locator('#workflowDeliveryPanel [data-delivery-record]').filter({
+    has: page.getByRole('heading', { level: 3, name: farm + ' · ' + week, exact: true })
+  });
+  async function verify(farm, week, arrival, expected) {
+    const record = delivery(farm, week);
+    const form = record.locator('[data-delivery-action="delivery.manager.review"]');
+    await field(form, 'status').selectOption('VERIFIED');
+    await field(form, 'fieldArrivalStatus').selectOption(arrival);
+    await field(form, 'materialDisputeStatus').selectOption('CLEAR');
+    await field(form, 'evidence').fill('게스트 검토용 합성 계량 증빙');
+    await form.getByRole('button').click();
+    await record.getByText(expected === 'COMPLIANT' ? '이행 확인' : '불이행 확인', { exact: true }).waitFor();
+  }
+  const card = id => page.locator('[data-risk-card="' + id + '"]:visible').first();
+  async function advance(id, action, expected) {
+    const current = card(id);
+    await current.locator('[data-risk-reason]').fill('브라우저 작업공간용 검토 근거와 현장 기록');
+    await current.locator('[data-risk-action="' + action + '"]').click();
+    if (expected) await wait('/api/cases', 'cases', id, expected);
+  }
+
+  try {
+    await page.goto(new URL('?mode=guest', base).href, { waitUntil: 'domcontentloaded' });
+    await role('operator');
+    const seed = await snapshot('/api/shared');
+    const [review, current] = seed.planning.plan.weeks;
+    const farm = 'DEMO-RMU-01-A';
+    assert.equal(seed.profile.guest, true);
+    assert.equal(await page.locator('.sidebar-bottom').getByText('현장 운영 판단에는 사용 금지').count(), 0);
+
+    await nav('benefits');
+    const comparison = page.locator('details.benefit-advanced').filter({ has: page.locator('#benefitForm') });
+    if (!await comparison.evaluate(element => element.open)) await comparison.locator('summary').click();
+    await page.locator('#benefitLoadDemo').click();
+    assert.equal(await page.locator('#benefitPreviewNet').textContent(), '900,000 VND');
+    const values = {
+      benefitCycleLabel: '브라우저 비교 기록', benefitServiceArea: 'RMU-01 공동펌프',
+      benefitBaselineStart: '2026-01-01', benefitBaselineEnd: '2026-01-07',
+      benefitCurrentStart: '2026-02-01', benefitCurrentEnd: '2026-02-07',
+      benefitBaselineWater: '500', benefitActualWater: '400',
+      benefitBaselineEvidence: 'GUEST-METER-BEFORE', benefitActualEvidence: 'GUEST-METER-AFTER'
+    };
+    for (const [id, text] of Object.entries(values)) await page.locator('#' + id).fill(text);
+    await page.locator('#benefitMeasureBasis').selectOption('meter');
+    await page.locator('#benefitDeliveryQuality').selectOption('adequate');
+    for (const id of ['Scope', 'Crop', 'Weather']) await page.locator('#benefitCheck' + id).check();
+    await page.locator('#benefitForm [type="submit"]').click();
+    await page.waitForFunction(async () => (await window.MekongCloud.requestGuest('/api/shared')).items
+      .some(item => item.data?.cycleLabel === '브라우저 비교 기록'));
+    const record = (await snapshot('/api/shared')).items.find(item => item.data?.cycleLabel === '브라우저 비교 기록').data;
+    await role('farmer');
+    await nav('benefits');
+    await page.locator('[data-farmer-action="confirm"][data-id="' + record.id + '"]').click();
+    await wait('/api/shared', 'items', record.id, 'farmer_confirmed');
+    await role('manager');
+    await nav('benefits');
+    await page.locator('[data-review-action="verify"][data-id="' + record.id + '"]').click();
+    await wait('/api/shared', 'items', record.id, 'verified');
+    console.log('GUEST_PLATFORM_STEP_9 verified comparison in existing role pages');
+
+    await nav('reports');
+    await verify(farm, review.startDate, 'ARRIVED', 'COMPLIANT');
+    await verify('DEMO-RMU-01-B', review.startDate, 'NOT_ARRIVED', 'NON_COMPLIANT');
+    await nav('benefits');
+    await page.locator('#workflowBenefitGate [data-bonus-area="RMU-01"]').getByText('성과보수 보류', { exact: false }).waitFor();
+    console.log('GUEST_PLATFORM_STEP_10 O/X and bonus hold in existing reports and benefits');
+
+    await role('farmer');
+    await nav('requests');
+    const form = page.locator('#riskCaseNewForm');
+    await field(form, 'caseType').selectOption('DELIVERY_DELAY');
+    await field(form, 'linkedRequestId').selectOption('REQ-100');
+    await field(form, 'requestedDeliveryAt').fill(current.startDate + 'T08:00');
+    await field(form, 'requiredByAt').fill(current.startDate + 'T17:00');
+    await field(form, 'description').fill('승인 일정의 급수가 지연되었습니다.');
+    await form.locator('[type="submit"]').click();
+    await page.locator('[data-risk-card]:visible').first().waitFor();
+    const id = (await snapshot('/api/cases')).cases[0].caseId;
+    await role('cooperative');
+    await nav('requests');
+    await card(id).locator('[data-risk-approved-delay]').check();
+    await advance(id, 'case.triage', 'TRIAGED');
+    await field(card(id), 'connectionStatus').selectOption('CONNECTED');
+    await field(card(id), 'facilityStatus').selectOption('AVAILABLE');
+    await advance(id, 'case.feasibility', 'FEASIBILITY_REVIEW');
+    await role('operator');
+    await nav('requests');
+    await card(id).locator('[data-risk-decision]').selectOption('REDELIVERY');
+    await card(id).locator('[data-risk-time]').fill(current.startDate + 'T10:00');
+    await card(id).locator('[data-risk-evidence]').fill('연결 수로 확인, 공급 가능량 100m³');
+    await advance(id, 'case.operator.decide', 'OPERATOR_DECISION');
+    await advance(id, 'case.operator.propose', 'PLAN_CHANGE_PENDING');
+    await role('platform');
+    await nav('requests');
+    await advance(id, 'case.platform.publish', 'PLAN_PUBLISHED');
+    await nav('schedule');
+    await page.locator('#workflowCalendar tr').filter({ hasText: farm }).waitFor();
+    assert.deepEqual((await snapshot('/api/shared')).planning.plan, seed.planning.plan);
+    console.log('GUEST_PLATFORM_STEPS_11_14 case, triage, proposal and approval saved');
+
+    await role('operator');
+    await nav('requests');
+    await page.locator('#benefitOpsWeek').selectOption('2');
+    const key = current.startDate + '|' + farm;
+    const operation = page.locator('[data-operation-card="' + key + '"]');
+    await operation.locator('[data-op-actual]').fill('100');
+    await operation.locator('[data-op-status]').selectOption('complete');
+    await operation.locator('[data-operation-save]').click();
+    const evidence = page.locator('[data-delivery-action="delivery.operation.record"]');
+    await field(evidence, 'operationKey').selectOption(key);
+    await field(evidence, 'actualPumpStartedAt').fill(current.startDate + 'T10:00');
+    await field(evidence, 'actualPumpStoppedAt').fill(current.startDate + 'T12:00');
+    await field(evidence, 'evidence').fill('GUEST-CASE-METER-01');
+    await evidence.getByRole('button').click();
+    await delivery(farm, current.startDate).waitFor();
+    await advance(id, 'case.operation.link', 'DELIVERY_IN_PROGRESS');
+    await role('platform');
+    await nav('requests');
+    const reviewForm = delivery(farm, current.startDate).locator('[data-delivery-action="delivery.platform.review"]');
+    await field(reviewForm, 'status').selectOption('MATCH_CONFIRMED');
+    await field(reviewForm, 'evidence').fill('게시한 시간과 계량 증빙을 대조했습니다.');
+    await reviewForm.getByRole('button').click();
+    await delivery(farm, current.startDate).getByText(/계획과 기록 일치 확인/).first().waitFor();
+    await role('manager');
+    await nav('reports');
+    await verify(farm, current.startDate, 'ARRIVED', 'COMPLIANT');
+    await advance(id, 'case.manager.review', 'DELIVERY_REVIEW');
+    await role('cooperative');
+    await nav('requests');
+    await advance(id, 'case.notice.issue');
+    await card(id).getByText(/고지/).filter({ hasText: /app|앱/ }).first().waitFor();
+    await role('farmer');
+    await nav('requests');
+    await advance(id, 'case.farmer.confirm', 'CONFIRMED');
+    await role('manager');
+    await nav('reports');
+    await advance(id, 'case.manager.resolve', 'RESOLVED');
+    await role('cooperative');
+    await nav('requests');
+    await advance(id, 'case.cooperative.close', 'CLOSED');
+    await role('farmer');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await nav('requests');
+    assert.equal((await snapshot('/api/cases')).cases.find(row => row.caseId === id).status, 'CLOSED');
+    assert.match(await card(id).innerText(), /농가 확인 완료/);
+    assert.deepEqual(protectedRequests, []);
+    assert.deepEqual(errors, []);
+    console.log('GUEST_PLATFORM_STEPS_15_16 verified, notified, confirmed and closed with no protected requests');
+  } finally {
+    await context.close();
+  }
+}
+
+module.exports = { testGuestPlatform };

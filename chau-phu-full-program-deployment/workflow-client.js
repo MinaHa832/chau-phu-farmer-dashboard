@@ -4,12 +4,17 @@
  const identity=()=>{
   const c=root.MekongCloud,p=c?.profile||{};
   return JSON.stringify([!!c?.enabled,!!c?.approved,p.userId||p.user_id||p.id||'',
-   p.role,p.farmId||p.farm_id,p.rmu,!!p.demo,root.MekongPortal?.role]);
+   p.role,p.farmId||p.farm_id,p.rmu,!!p.demo,!!p.guest,root.MekongPortal?.role]);
  };
  const active=()=>root.MekongCloud?.enabled&&root.MekongCloud?.approved&&root.MekongPortal?.role!=='entry';
  const text=value=>root.MekongI18n?.t(value)||String(value??'');
  async function api(path,method='GET',body=null){
   const key=identity();
+  if(root.MekongCloud?.profile?.guest){
+   const result=await root.MekongCloud.requestGuest(path,body);
+   if(key!==identity())throw Error('SESSION_CHANGED');
+   return result;
+  }
   const url=path+(root.MekongCloud?.profile?.demo?(path.includes('?')?'&':'?')+'workspace=demo':'');
   const response=await fetch(url,{method,credentials:'same-origin',cache:'no-store',
    headers:{'Content-Type':'application/json','X-Mekong-Request':'1'},

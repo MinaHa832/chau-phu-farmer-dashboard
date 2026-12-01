@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const {rehearseWorkflow}=require('./rehearsal-browser.cjs');
-const {testAccountFreeRehearsal}=require('./rehearsal-mode-browser.cjs');
+const {testGuestPlatform}=require('./guest-platform-browser.cjs');
 const base='http://127.0.0.1:4173/';
 const output=path.join(__dirname,'..','e2e-results');
 fs.mkdirSync(output,{recursive:true});
@@ -10,7 +10,8 @@ async function run(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  let errors=[],page;
  try{
-  await testAccountFreeRehearsal(browser,base);
+  require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'../scripts/prepare-guest.cjs')]);
+  await testGuestPlatform(browser,base);
   await rehearseWorkflow(browser);
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   await context.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
@@ -133,7 +134,7 @@ async function run(){
   await live.screenshot({path:path.join(output,'supabase-gate-mocked.png')});
   // Client routing regression only: a successful demo session exit must return
   // to the farmer/operations choices, rather than the previous role's form.
-  assert.equal(await live.locator('#cloudGate .cloud-presentation-link').getAttribute('href'),'./rehearsal.html');
+  assert.equal(await live.locator('#cloudGate .cloud-guest-link').getAttribute('href'),'./?mode=guest');
   await live.locator('#cloudDemoForm button[type="submit"]').click();
   await live.locator('#cloudStatus').waitFor({state:'visible',timeout:20000});
   await live.locator('#cloudLogout').click();

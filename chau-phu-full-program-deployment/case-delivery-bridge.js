@@ -1,8 +1,10 @@
+(function (root) {
 'use strict';
 // Single-source read adapter for published farm/week delivery and quality-gated bonus.
 // No new allocation, ETc, AWD, operation quantities, or payment ledger are computed here.
-const risk=require('./risk-case-engine');
-const delivery=require('./delivery-compliance');
+const commonJs = typeof module !== 'undefined' && module.exports;
+const risk = commonJs ? require('./risk-case-engine') : root.MekongRiskCaseEngine;
+const delivery = commonJs ? require('./delivery-compliance') : root.MekongDeliveryCompliance;
 function getCaseDeliveryStatus(record,deliveryRecords=[]){
  if(!record||typeof record.caseId!=='string')throw Error('INVALID_CASE');
  const weekStart=record.previousPlanning?.weekStart||record.planning?.weekStart;
@@ -32,4 +34,17 @@ function evaluateBonusWithRiskCases(settlement,seasonCompliance,serverCases,
      authorization?.materialDisputeOpen===true});
  return {...bonus,caseQualityGate:quality};
 }
-module.exports={getCaseDeliveryStatus,calendarWithCases,evaluateBonusWithRiskCases};
+function workflowSnapshot(shared, cases, delivery, reviews, source = 'SERVER_ROLE_SCOPED'){
+ const inventory=cases.cases, records=delivery.records;
+ const seasonId=shared.planning?.seasonId||null;
+ const completeServerInventory=['cooperative','operator','platform','manager'].includes(shared.profile?.role);
+ const areas=[...new Set([...(shared.farms||[]).map(f=>f.rmu),...inventory.map(c=>c.serviceAreaId)].filter(Boolean))];
+ const qualityGates=areas.map(serviceAreaId=>({serviceAreaId,seasonId,
+  ...risk.evaluateCaseSettlementHold(inventory,{seasonId,serviceAreaId,completeServerInventory})}));
+ return {calendar:calendarWithCases(shared.planning?.plan,inventory,records),
+  qualityGates,deliveryReviews:reviews,source,settlementPayable:false};
+}
+const engine={getCaseDeliveryStatus,calendarWithCases,evaluateBonusWithRiskCases,workflowSnapshot};
+if (commonJs) module.exports=engine;
+else root.MekongCaseDeliveryBridge=engine;
+})(globalThis);
