@@ -8,6 +8,13 @@
  };
  const active=()=>root.MekongCloud?.enabled&&root.MekongCloud?.approved&&root.MekongPortal?.role!=='entry';
  const text=value=>root.MekongI18n?.t(value)||String(value??'');
+ function platformScheduleTime(value){
+  const date=new Date(value);
+  if(!value||!Number.isFinite(date.getTime()))return value;
+  const locale=({ko:'ko-KR',vi:'vi-VN',en:'en-GB'})[root.MekongI18n?.language]||'ko-KR';
+  return new Intl.DateTimeFormat(locale,{year:'numeric',month:'2-digit',day:'2-digit',
+   hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(date);
+ }
  async function api(path,method='GET',body=null){
   const key=identity();
   if(root.MekongCloud?.profile?.guest){
@@ -44,5 +51,5 @@
   if(action==='delivery.farmer.dispute'){data.reason=fields.evidence;delete data.evidence;}
   return {action,expectedVersion,data};
  }
- root.MekongWorkflowClient={identity,active,api,text,deliveryCommand};
+ root.MekongWorkflowClient={identity,active,api,text,platformScheduleTime,deliveryCommand};
 })(window);

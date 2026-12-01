@@ -8,6 +8,7 @@
  const $=id=>document.getElementById(id),client=root.MekongWorkflowClient;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const t=v=>esc(client.text(v)),role=()=>root.MekongPortal?.role;
+ const renderedCalendars=new WeakMap();
  let identity='',generation=0,loading=false,refreshAgain=false,lastFetch=0,data=null,error='',calendarError='',saved=false,pending=false;
  function reset(){
   const next=client.identity();if(next===identity)return;
@@ -112,20 +113,31 @@
   if(!section)return;
   if(parent.firstElementChild!==section)parent.prepend(section);
   const calendar=data?.workflow?.calendar;
-  const rows=(calendar?.weeks||[]).flatMap(week=>(week.rows||[]).filter(row=>row.caseSchedule)
+  const overlayRows=(calendar?.weeks||[]).flatMap(week=>(week.rows||[]).filter(row=>row.caseSchedule)
    .map(row=>({week:week.startDate,...row})));
-  const status=calendarError||(loading||!calendar?'WORKFLOW_LOADING':
+  const platform=role()==='platform'&&root.MekongRiskCasePortal?.platformSchedule();
+  const reviews=new Map(platform?overlayRows.map(row=>[row.caseSchedule.caseId,row.caseSchedule.complianceStatus]):[]);
+  const rows=platform?(platform.cases||[]).filter(item=>item.planning?.publishedAt)
+   .sort((a,b)=>Date.parse(b.planning.publishedAt)-Date.parse(a.planning.publishedAt))
+   .map(item=>({week:item.planning.weekStart,farmId:item.farmId,rmu:item.rmu,caseSchedule:{
+    ...item.planning,caseId:item.caseId,
+    complianceStatus:reviews.get(item.caseId)||item.deliveryReview?.complianceStatus||'UNVERIFIED'
+   }})):overlayRows;
+  const status=platform?(platform.error||(platform.cases?'WORKFLOW_NO_CHANGES':'WORKFLOW_LOADING')):
+   calendarError||(loading||!calendar?'WORKFLOW_LOADING':
    calendar.source==='PUBLISHED_PLAN_UNAVAILABLE'?'WORKFLOW_APPROVED_TERMS_REQUIRED':'WORKFLOW_NO_CHANGES');
+  const time=value=>platform&&value?'<time datetime="'+esc(value)+'">'+esc(client.platformScheduleTime(value))+'</time>':esc(value||'—');
   const table=rows.length?'<div class="table-wrap"><table class="portal-schedule-table"><thead><tr>'+
     ['CASE_REFERENCE','farm','week','WORKFLOW_ORIGINAL','WORKFLOW_REVISED','WORKFLOW_REVIEW']
     .map(key=>'<th scope="col">'+t(key)+'</th>').join('')+'</tr></thead><tbody>'+
     rows.map(row=>'<tr data-calendar-case="'+esc(row.caseSchedule.caseId)+'"><td>'+esc(row.caseSchedule.caseId)+'</td>'+
       '<td><strong>'+esc(row.farmId)+'</strong><small>'+esc(row.rmu||'')+'</small></td><td>'+esc(row.week)+'</td>'+
-      '<td>'+esc(row.caseSchedule.originalDeliveryAt||'—')+'</td><td><strong>'+esc(row.caseSchedule.revisedDeliveryAt||'—')+
+      '<td>'+time(row.caseSchedule.originalDeliveryAt)+'</td><td><strong>'+time(row.caseSchedule.revisedDeliveryAt)+
       '</strong></td><td>'+t(row.caseSchedule.complianceStatus)+'</td></tr>').join('')+'</tbody></table></div>':
     '<p class="benefit-empty" role="status">'+t(status)+'</p>';
-  section.innerHTML='<div class="card-top"><div><h2>'+t('WORKFLOW_SCHEDULE_TITLE')+'</h2>'+
+  const markup='<div class="card-top"><div><h2>'+t('WORKFLOW_SCHEDULE_TITLE')+'</h2>'+
    '<p class="muted">'+t('WORKFLOW_SCHEDULE_HELP')+'</p></div></div>'+table;
+  if(!platform||renderedCalendars.get(section)!==markup){section.innerHTML=markup;renderedCalendars.set(section,markup);}
  }
  async function refresh(force=false){
   reset();
