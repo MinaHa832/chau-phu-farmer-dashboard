@@ -20,6 +20,23 @@
  const input=(label,name,type='text')=>'<label class="field">'+t(label)+'<input name="'+name+'" type="'+type+'" required maxlength="2000"></label>';
  const select=(label,name,options)=>'<label class="field">'+t(label)+'<select name="'+name+'">'+options.map(([v,label])=>'<option value="'+esc(v)+'">'+t(label)+'</option>').join('')+'</select></label>';
  const feedback=()=>'<p role="status" aria-live="polite">'+(error?t(error):saved?t('WORKFLOW_SAVED'):data?'':t('WORKFLOW_LOADING'))+'</p>';
+ const complianceMark={COMPLIANT:'O',NON_COMPLIANT:'X'};
+ const measurementLabel={meter:'WORKFLOW_METER',verified_field:'WORKFLOW_FIELD',verified_alternative:'WORKFLOW_ALTERNATIVE'};
+ function verificationDetails(row){
+  const operation=row.operatorRecord;
+  const independent=row.independentReview;
+  if(!operation&&!independent)return '';
+  const description=(label,value)=>'<p><b>'+t(label)+'</b>: '+value+'</p>';
+  const proof=Array.isArray(operation?.deliveryEvidenceIds)?operation.deliveryEvidenceIds.join(', '):'';
+  return '<details data-delivery-evidence><summary>'+t('WORKFLOW_REVIEW_DETAILS')+'</summary>'+
+   description('WORKFLOW_STARTED',esc(operation?.actualPumpStartedAt||'—'))+
+   description('WORKFLOW_STOPPED',esc(operation?.actualPumpStoppedAt||'—'))+
+   description('WORKFLOW_MEASUREMENT',operation?.measurementBasis?t(measurementLabel[operation.measurementBasis]||'UNVERIFIED'):'—')+
+   description('WORKFLOW_RECORDED_EVIDENCE',esc(proof||'—'))+
+   description('WORKFLOW_ARRIVAL',t(independent?.fieldArrivalStatus||'UNVERIFIED'))+
+   description('WORKFLOW_RECORDED_REVIEW',independent?.evidence?'<span data-user-content>'+esc(independent.evidence)+'</span>':'—')+
+   '</details>';
+ }
  function recordCard(row){
   const who=role();let controls='';
   if(who==='platform')controls=select('WORKFLOW_REVIEW','status',[
@@ -34,8 +51,9 @@
   if(who==='manager'&&row.farmerDispute?.status==='OPEN')controls+='<form data-delivery-action="delivery.manager.resolve_dispute" data-delivery-id="'+esc(row.id)+'">'+input('WORKFLOW_RESOLUTION_EVIDENCE','evidence')+'<button class="btn btn-secondary">'+t('WORKFLOW_RESOLVE_DISPUTE')+'</button></form>';
   return '<article class="workspace-notice" data-delivery-record="'+esc(row.id)+'"><h3>'+esc(row.farmId)+' · '+esc(row.weekStart)+'</h3>'+
    '<p>'+t('WORKFLOW_PLAN')+': '+esc(row.plannedM3??'—')+' m³ · '+t('WORKFLOW_ACTUAL')+': '+esc(row.actualM3??'—')+' m³ · '+t('WORKFLOW_DEADLINE')+': '+esc(row.approvedDeadlineAt||'—')+'</p>'+
-   '<p><strong>'+t(row.complianceStatus)+'</strong> · '+t(row.reviewStatus)+'</p>'+
-   (who!=='farmer'?'<p>'+t('WORKFLOW_OPERATOR_STEP')+': '+t(row.operatorRecord?'WORKFLOW_SUBMITTED':'PENDING_VERIFICATION')+' → '+t('WORKFLOW_PLATFORM_STEP')+': '+t(row.platformReview?.status||'PENDING_VERIFICATION')+' → '+t('WORKFLOW_MANAGER_STEP')+': '+t(row.independentReview?.status||'PENDING_VERIFICATION')+'</p>':'')+controls+'</article>';
+   '<p>'+(complianceMark[row.complianceStatus]?'<span aria-hidden="true">'+complianceMark[row.complianceStatus]+' · </span>':'')+
+   '<strong>'+t(row.complianceStatus)+'</strong> · '+t(row.reviewStatus)+'</p>'+
+   (who!=='farmer'?'<p>'+t('WORKFLOW_OPERATOR_STEP')+': '+t(row.operatorRecord?'WORKFLOW_SUBMITTED':'PENDING_VERIFICATION')+' → '+t('WORKFLOW_PLATFORM_STEP')+': '+t(row.platformReview?.status||'PENDING_VERIFICATION')+' → '+t('WORKFLOW_MANAGER_STEP')+': '+t(row.independentReview?.status||'PENDING_VERIFICATION')+'</p>'+verificationDetails(row):'')+controls+'</article>';
  }
  function operationForm(){
   if(role()!=='operator')return '';
@@ -81,7 +99,12 @@
   if(page==='benefits'){
    const n=panel($('portalBenefitsContent'),'workflowBenefitGate');
    if(n)n.innerHTML='<h2>'+t('WORKFLOW_BONUS_TITLE')+'</h2><p>'+t('WORKFLOW_NO_PAYMENT')+'</p>'+feedback()+
-    (data?.workflow?.qualityGates||[]).map(g=>'<article><b>'+esc(g.serviceAreaId)+'</b> · '+t(g.status)+'<p>'+t(g.status==='UNVERIFIED'?'WORKFLOW_BONUS_UNKNOWN':g.materialDisputeOpen?'WORKFLOW_BONUS_HOLD':'WORKFLOW_BONUS_REVIEW')+'</p></article>').join('')+
+    (data?.workflow?.qualityGates||[]).map(g=>{
+     const failed=(data.records||[]).some(r=>r.seasonId===g.seasonId&&r.serviceAreaId===g.serviceAreaId&&r.complianceStatus==='NON_COMPLIANT');
+     const status=failed?'PERFORMANCE_HOLD':g.status;
+     const reason=failed?'WORKFLOW_BONUS_DELIVERY_HOLD':g.status==='UNVERIFIED'?'WORKFLOW_BONUS_UNKNOWN':g.materialDisputeOpen?'WORKFLOW_BONUS_HOLD':'WORKFLOW_BONUS_REVIEW';
+     return '<article data-bonus-area="'+esc(g.serviceAreaId)+'"><b>'+esc(g.serviceAreaId)+'</b> · '+t(status)+'<p>'+t(reason)+'</p></article>';
+    }).join('')+
     '<p>'+t('WORKFLOW_DELIVERY_COUNTS')+': '+esc((data?.records||[]).filter(r=>r.complianceStatus==='COMPLIANT').length)+' / '+esc(data?.records?.length||0)+'</p><h3>'+t('WORKFLOW_REVIEW_HISTORY')+'</h3>'+
     ((data?.workflow?.deliveryReviews?.approvals||[]).map(a=>'<p>'+esc(a.serviceAreaId)+' · '+esc(a.seasonId)+' · '+t(a.gateStatus)+' · v'+esc(a.approvedPlanVersion)+' · '+esc(a.reviewedAt)+'</p>').join('')||'<p>'+t('WORKFLOW_NO_REVIEWS')+'</p>');
   }
