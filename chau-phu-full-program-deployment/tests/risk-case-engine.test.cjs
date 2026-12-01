@@ -55,6 +55,19 @@ test('P2 only beyond 24h, overdue metrics are independent of risk status',()=>{
 test('missing due and no verified hazard is UNVERIFIED not a safe P2',()=>{
  assert.equal(r.evaluateRiskCase(base({requiredByAt:null}),{},{now:ts}).priority,'UNVERIFIED');
 });
+test('persisted priority targets can omit milestones without blocking case snapshots',()=>{
+ const configured=[
+  [{acknowledgeMinutes:30},['ACKNOWLEDGEMENT']],
+  [{acknowledgeMinutes:60,fieldStartMinutes:120,decisionMinutes:240},['ACKNOWLEDGEMENT','FIELD_CHECK','INTERIM_DECISION']],
+  [{acknowledgeMinutes:240,decisionMinutes:1440},['ACKNOWLEDGEMENT','INTERIM_DECISION']],
+  [{},[]]
+ ];
+ for(const [serviceTargets,expected] of configured){
+  const {milestones,overdue}=r.evaluateResponseDeadline(base({serviceTargets}),ts);
+  assert.deepEqual(milestones.map(item=>item.milestone),expected);
+  assert.equal(overdue,false);
+ }
+});
 test('C: missing connection or pump capacity cannot assert supply feasibility',()=>{
  const out=r.evaluateSupplyFeasibility({requiredDeliveryM3:100,approvedPlanM3:100,
   verifiedAvailableM3:null,verifiedPumpCapacityM3h:null,availablePumpHoursBeforeDeadline:null,

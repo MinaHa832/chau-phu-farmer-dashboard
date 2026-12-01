@@ -117,7 +117,12 @@ async function testGuestPlatform(browser, base) {
     const id = (await snapshot('/api/cases')).cases[0].caseId;
     await role('cooperative');
     await nav('requests');
-    await card(id).locator('[data-risk-approved-delay]').check();
+    const triageCard = card(id);
+    await triageCard.locator('[data-risk-approved-delay]').check();
+    await triageCard.locator('[data-risk-reason]').fill('확인');
+    await triageCard.locator('[data-risk-action="case.triage"]').click();
+    await triageCard.locator('[data-risk-cooperative-error]').filter({ hasText: '증빙을 5자 이상 입력해 주세요.' }).waitFor();
+    assert.equal(await triageCard.locator('[data-risk-approved-delay]').isChecked(), true);
     await advance(id, 'case.triage', 'TRIAGED');
     const facilityCard = card(id);
     await field(facilityCard, 'connectionStatus').selectOption('CONNECTED');
@@ -125,7 +130,7 @@ async function testGuestPlatform(browser, base) {
     const note = facilityCard.locator('[data-risk-reason]');
     await note.fill('확인');
     await facilityCard.locator('[data-risk-action="case.feasibility"]').click();
-    await facilityCard.locator('[data-feasibility-error]').filter({ hasText: '증빙을 5자 이상 입력해 주세요.' }).waitFor();
+    await facilityCard.locator('[data-risk-cooperative-error]').filter({ hasText: '증빙을 5자 이상 입력해 주세요.' }).waitFor();
     assert.equal(await note.inputValue(), '확인');
     assert.equal(await field(facilityCard, 'connectionStatus').inputValue(), 'CONNECTED');
     assert.equal(await field(facilityCard, 'facilityStatus').inputValue(), 'AVAILABLE');
@@ -204,9 +209,28 @@ async function testGuestPlatform(browser, base) {
     assert.equal((await snapshot('/api/cases')).cases.find(row => row.caseId === id).status, 'CLOSED');
     assert.match(await card(id).innerText(), /농가 확인 완료/);
     assert.match(await card(id).getAttribute('class'), /benefit-request-card/);
+    console.log('GUEST_PLATFORM_STEPS_15_16 verified, notified, confirmed and closed with no protected requests');
+
+    const urgentDescription = '염수 의심으로 긴급 현장 확인이 필요합니다.';
+    await field(form, 'caseType').selectOption('SALINITY_WARNING');
+    await field(form, 'description').fill(urgentDescription);
+    await field(form, 'emergencyFieldCheckRequested').check();
+    await form.locator('[type="submit"]').click();
+    const urgentCard = page.locator('[data-risk-card]').filter({ hasText: urgentDescription });
+    await urgentCard.waitFor();
+    const urgentId = await urgentCard.getAttribute('data-risk-card');
+    await role('cooperative');
+    await nav('requests');
+    await advance(urgentId, 'case.triage', 'TRIAGED');
+    const urgentCase = (await snapshot('/api/cases')).cases.find(row => row.caseId === urgentId);
+    assert.equal(urgentCase.priority, 'P0');
+    assert.deepEqual(urgentCase.responseDeadline.milestones.map(item => item.milestone), ['ACKNOWLEDGEMENT']);
+    await field(card(urgentId), 'connectionStatus').selectOption('CONNECTED');
+    await field(card(urgentId), 'facilityStatus').selectOption('AVAILABLE');
+    await advance(urgentId, 'case.feasibility', 'FEASIBILITY_REVIEW');
     assert.deepEqual(protectedRequests, []);
     assert.deepEqual(errors, []);
-    console.log('GUEST_PLATFORM_STEPS_15_16 verified, notified, confirmed and closed with no protected requests');
+    console.log('GUEST_PLATFORM_STEP_12 urgent P0 priority saved and facility controls available');
   } finally {
     await context.close();
   }
