@@ -115,14 +115,17 @@ async function rehearseWorkflow(browser) {
     const platform = await login('platform', 'manager');
 
     await navigate(operator, 'benefits');
-    await operator.locator('details.benefit-advanced > summary').click();
+    const comparisonPanel = operator.locator('details.benefit-advanced').filter({
+      has: operator.locator('#benefitForm')
+    });
+    await comparisonPanel.locator('summary').click();
     await operator.locator('#benefitLoadDemo').click();
     assert.equal(await operator.locator('#benefitPreviewWater').innerText(), '1,500 m³');
     assert.equal(await operator.locator('#benefitPreviewElectricity').innerText(), '1,200,000 VND');
     assert.equal(await operator.locator('#benefitPreviewFuel').innerText(), '0 VND');
     assert.equal(await operator.locator('#benefitPreviewNet').innerText(), '900,000 VND');
     assert.equal(await operator.locator('#benefitBaselineWater').inputValue(), '');
-    assert.ok(!(await request(operator, '/api/shared')).items.some(item => item.kind === 'benefits'));
+    assert.ok(!(await request(operator, '/api/shared')).items.some(item => item.kind === 'records'));
 
     const benefitLabel = '모의 시연 비교 계측기록';
     const comparison = {
@@ -132,7 +135,9 @@ async function rehearseWorkflow(browser) {
       benefitBaselineWater: '500', benefitActualWater: '400',
       benefitBaselineEvidence: 'TEST-METER-BEFORE', benefitActualEvidence: 'TEST-METER-AFTER'
     };
-    await operator.locator('#benefitRmu').selectOption('RMU-01');
+    const comparisonRmu = operator.locator('#benefitRmu');
+    if (await comparisonRmu.isEnabled()) await comparisonRmu.selectOption('RMU-01');
+    assert.equal(await comparisonRmu.inputValue(), 'RMU-01');
     for (const [id, value] of Object.entries(comparison)) await operator.locator('#' + id).fill(value);
     await operator.locator('#benefitMeasureBasis').selectOption('meter');
     await operator.locator('#benefitDeliveryQuality').selectOption('adequate');

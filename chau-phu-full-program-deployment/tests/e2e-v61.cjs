@@ -9,6 +9,7 @@ async function run(){
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  let errors=[],page;
  try{
+  await rehearseWorkflow(browser);
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   await context.route('**/api/session**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,demoAvailable:false})}));
   page=await context.newPage();
@@ -138,7 +139,6 @@ async function run(){
   assert.equal(await live.locator('#cloudDemoForm').isVisible(),false,'switch role must not reopen the old role form');
   await live.screenshot({path:path.join(output,'demo-switch-role-gateway.png')});
   await cloud.close();
-  await rehearseWorkflow(browser);
   console.log('CHROMIUM_E2E_PASS farmer-entry, farm/week daily, operator request/schedule, manager reports, platform formula, ko/vi/en, mobile, Supabase-gate UI (status mocked)');
   console.log('WEEK_PARITY '+JSON.stringify(parity));
   console.log('BROWSER_PAGE_ERRORS '+errors.length+' '+JSON.stringify(errors.slice(0,8)));
