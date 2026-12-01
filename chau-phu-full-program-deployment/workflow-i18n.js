@@ -39,6 +39,9 @@ WORKFLOW_FIELD|검증된 현장 계측|Đo hiện trường đã xác minh|Verif
 WORKFLOW_ALTERNATIVE|검증된 대체 근거|Căn cứ thay thế đã xác minh|Verified alternative evidence
 WORKFLOW_EVIDENCE_IDS|증빙 번호 (여러 개는 쉼표로 구분)|Mã chứng từ (phân cách bằng dấu phẩy)|Evidence IDs (comma separated)
 WORKFLOW_EVIDENCE|검토 근거·증빙 (5자 이상)|Căn cứ và chứng từ (ít nhất 5 ký tự)|Review evidence (at least 5 characters)
+WORKFLOW_REVIEW_DETAILS|급수 판정 근거 보기|Xem căn cứ kết luận cấp nước|View delivery decision evidence
+WORKFLOW_RECORDED_EVIDENCE|등록된 증빙 번호|Mã chứng từ đã lưu|Recorded evidence IDs
+WORKFLOW_RECORDED_REVIEW|독립 검증 근거|Căn cứ xác minh độc lập|Independent verification evidence
 WORKFLOW_REVIEW|검토 상태|Trạng thái xét duyệt|Review status
 WORKFLOW_ARRIVAL|농지 도달 확인|Xác nhận nước đến ruộng|Field arrival check
 WORKFLOW_DISPUTE|급수·수질 분쟁 확인|Kiểm tra tranh chấp cấp nước/chất lượng|Delivery and quality dispute check
@@ -61,6 +64,7 @@ DELIVERY_REVIEWED|급수이행 검토 기록됨·정산 별도 심사|Đã ghi x
 HELD|변경·이의에 따른 검토 보류|Tạm giữ xét do thay đổi/khiếu nại|Review held after a change or dispute
 WORKFLOW_NO_PAYMENT|급수이행·신고 검토 상태입니다. 금액 확정·자동 지급 기능이 아닙니다.|Đây là trạng thái xét cấp nước và phản ánh; không chốt tiền hay tự động thanh toán.|Delivery and case review status. This does not finalize amounts or execute payments.
 WORKFLOW_BONUS_HOLD|미해결 신고 또는 검증 자료 부족으로 성과보수 검토가 보류됩니다.|Tạm giữ xét thưởng do phản ánh chưa giải quyết hoặc thiếu dữ liệu xác minh.|Bonus review is held for unresolved cases or insufficient verification.
+WORKFLOW_BONUS_DELIVERY_HOLD|이 작기에 독립 검증으로 확정된 급수 불이행이 있어 성과보수 검토를 보류합니다.|Tạm giữ xét thưởng vì đã xác minh độc lập việc không thực hiện cấp nước trong mùa vụ này.|Bonus review is held because independent verification confirmed delivery noncompliance this season.
 WORKFLOW_BONUS_UNKNOWN|이 계정의 열람 범위로 전체 RMU의 정산 조건을 확정할 수 없습니다. 담당자의 종합 검토가 필요합니다.|Phạm vi tài khoản này không đủ để kết luận điều kiện quyết toán toàn RMU. Cần người phụ trách xét tổng hợp.|This account's scope cannot establish settlement conditions for the whole RMU. A full staff review is required.
 WORKFLOW_BONUS_REVIEW|신고 보류 사유 없음. 전체 급수이행·정산 자료의 별도 검토가 필요합니다.|Không còn giữ do phản ánh. Vẫn cần xét toàn bộ cấp nước và hồ sơ quyết toán.|No open case hold. Complete delivery and settlement evidence still requires review.
 WORKFLOW_DELIVERY_COUNTS|표시 범위의 이행 검증 완료 기록|Hồ sơ tuân thủ đã xác minh trong phạm vi|Verified compliant records in scope
@@ -149,6 +153,7 @@ STOP_AUTHORIZATION_REQUIRED|운영자의 승인된 중단 절차가 필요합니
 CASE_APPROVED_ACCOUNT|공동 사건을 접수하거나 처리하려면 해당 역할의 승인된 계정으로 로그인하세요.|Đăng nhập bằng tài khoản đã duyệt cho vai trò tương ứng để gửi hoặc xử lý hồ sơ.|Sign in with an approved account for your role to submit or handle a shared case.
 CASE_PROPOSED_TIME|변경 제안 일정|Lịch thay đổi đề xuất|Proposed revised time
 CASE_PUBLISH_REASON|게시 사유|Lý do công bố|Publication reason
+CASE_LINKED_REQUEST|연결된 급수 요청|Yêu cầu cấp nước được liên kết|Linked water request
 CASE_REPORTED_SALINITY|신고 염도·계측 출처 (독립 검증 전)|Độ mặn và nguồn đo trong phản ánh (chưa xác minh độc lập)|Reported salinity and measurement source (pending independent review)
 CASE_FARMER_REPLY|농가 회신|Phản hồi của nông hộ|Farmer reply
 CASE_REPLY_CONFIRMED|농가 확인 완료|Nông hộ đã xác nhận|Farmer confirmed

@@ -68,32 +68,41 @@ async function rehearseWorkflow(browser) {
     return actionResponse(page, '/api/cases', action, () =>
       card.locator('[data-risk-action="' + action + '"]').click());
   }
-  async function delivery(page, action, weekStart, farmId, fields) {
-    const { records } = await request(page, '/api/delivery');
-    const record = records.find(r => r.farmId === farmId && r.weekStart === weekStart);
-    return request(page, '/api/delivery', {
-      action, expectedVersion: record?._version || 0, data: { weekStart, farmId, ...fields }
+  const deliveryCard = (page, weekStart, farmId) =>
+    page.locator('#workflowDeliveryPanel [data-delivery-record]').filter({
+      has: page.getByRole('heading', { level: 3, name: farmId + ' · ' + weekStart, exact: true })
     });
-  }
   async function recordSupply(operator, platform, weekStart, farmId, actualM3) {
-    await shared(operator, 'operation.upsert', {
-      id: weekStart + '|' + farmId, weekStart, farmId, plannedM3: 100, requestM3: 100,
-      actualM3, status: actualM3 === 100 ? 'complete' : 'partial', note: 'Synthetic meter observation'
-    });
-    await delivery(operator, 'delivery.operation.record', weekStart, farmId, {
-      actualPumpStartedAt: weekStart + 'T10:00:00Z', actualPumpStoppedAt: weekStart + 'T12:00:00Z',
-      measurementBasis: 'meter', deliveryEvidenceIds: ['SYNTHETIC-METER-' + farmId]
-    });
-    await delivery(platform, 'delivery.platform.review', weekStart, farmId, {
-      status: actualM3 === 100 ? 'MATCH_CONFIRMED' : 'MISMATCH_CONFIRMED', evidence: 'Synthetic meter and plan comparison'
-    });
+    await operator.reload({ waitUntil: 'domcontentloaded' });
+    await navigate(operator, 'requests');
+    await operator.locator('#benefitOpsWeek').selectOption(weekStart === reviewWeek ? '1' : '2');
+    const operation = operator.locator('[data-operation-card="' + weekStart + '|' + farmId + '"]');
+    await operation.locator('[data-op-actual]').fill(String(actualM3));
+    await operation.locator('[data-op-status]').selectOption(actualM3 === 100 ? 'complete' : 'partial');
+    await operation.locator('[data-op-note]').fill('Synthetic meter observation');
+    await actionResponse(operator, '/api/shared', 'operation.upsert', () =>
+      operation.locator('[data-operation-save]').click());
+
+    const evidence = operator.locator('[data-delivery-action="delivery.operation.record"]');
+    await evidence.locator('[name="operationKey"]').selectOption(weekStart + '|' + farmId);
+    await evidence.locator('[name="actualPumpStartedAt"]').fill(weekStart + 'T10:00');
+    await evidence.locator('[name="actualPumpStoppedAt"]').fill(weekStart + 'T12:00');
+    await evidence.locator('[name="evidence"]').fill('SYNTHETIC-METER-' + farmId);
+    await actionResponse(operator, '/api/delivery', 'delivery.operation.record', () =>
+      evidence.getByRole('button').click());
+
+    await platform.reload({ waitUntil: 'domcontentloaded' });
+    await navigate(platform, 'requests');
+    const review = deliveryCard(platform, weekStart, farmId).locator('[data-delivery-action="delivery.platform.review"]');
+    await review.locator('[name="status"]').selectOption(actualM3 === 100 ? 'MATCH_CONFIRMED' : 'MISMATCH_CONFIRMED');
+    await review.locator('[name="evidence"]').fill('Synthetic meter and plan comparison');
+    await actionResponse(platform, '/api/delivery', 'delivery.platform.review', () =>
+      review.getByRole('button').click());
   }
   async function checkDelivery(manager, weekStart, farmId, arrival, expected) {
     await manager.reload({ waitUntil: 'domcontentloaded' });
     await navigate(manager, 'reports');
-    const card = manager.locator('#workflowDeliveryPanel [data-delivery-record]').filter({
-      has: manager.getByRole('heading', { level: 3, name: farmId + ' · ' + weekStart, exact: true })
-    });
+    const card = deliveryCard(manager, weekStart, farmId);
     const form = card.locator('[data-delivery-action="delivery.manager.review"]');
     await form.locator('[name="status"]').selectOption('VERIFIED');
     await form.locator('[name="fieldArrivalStatus"]').selectOption(arrival);
@@ -103,7 +112,16 @@ async function rehearseWorkflow(browser) {
       form.getByRole('button').click());
     const record = records.find(r => r.farmId === farmId && r.weekStart === weekStart);
     assert.equal(record.complianceStatus, expected);
-    await card.getByText(expected === 'COMPLIANT' ? '이행 확인' : '불이행 확인', { exact: true }).waitFor();
+    const compliant = expected === 'COMPLIANT';
+    await card.getByText(compliant ? '이행 확인' : '불이행 확인', { exact: true }).waitFor();
+    assert.match(await card.innerText(), compliant ? /O · 이행 확인/ : /X · 불이행 확인/);
+    const evidence = card.locator('[data-delivery-evidence]');
+    await evidence.locator('summary').click();
+    const details = await evidence.innerText();
+    assert.match(details, /10:00:00[\s\S]*12:00:00/);
+    assert.match(details, new RegExp('SYNTHETIC-METER-' + farmId));
+    assert.match(details, compliant ? /농지 도달 확인/ : /농지 미도달 확인/);
+    assert.match(details, /Synthetic independent field record/);
     return record;
   }
 
@@ -183,19 +201,31 @@ async function rehearseWorkflow(browser) {
     });
     assert.equal((await notApproved.json()).error, 'DELIVERY_REVIEW_REQUIRED');
     assert.equal((await request(platform, '/api/workflow')).settlementPayable, false);
+    await navigate(manager, 'benefits');
+    await manager.locator('#workflowBenefitGate [data-bonus-area="RMU-01"]')
+      .getByText('성과보수 보류', { exact: false }).waitFor();
     console.log('REHEARSAL STEP 10 independent 100/100 O, 60/100 X, settlement held');
 
+    const linkedRequestId = 'rehearsal-irrigation-request';
+    await shared(farmer, 'request.create', {
+      id: linkedRequestId, farmId: farm, weekIndex: 2, weekStart: caseWeek, requestM3: 100
+    });
+    await farmer.reload({ waitUntil: 'domcontentloaded' });
     await navigate(farmer, 'requests');
     const form = farmer.locator('#riskCaseNewForm');
     await form.locator('[name="caseType"]').selectOption('DELIVERY_DELAY');
+    await form.locator('[name="linkedRequestId"]').selectOption(linkedRequestId);
     await form.locator('[name="requestedDeliveryAt"]').fill(caseWeek + 'T08:00');
     await form.locator('[name="requiredByAt"]').fill(caseWeek + 'T17:00');
     await form.locator('[name="description"]').fill(caseDescription);
     const submitted = await actionResponse(farmer, '/api/cases', 'case.create', () =>
       form.locator('[type="submit"]').click());
-    const { caseId, receivedAt } = submitted.cases.find(c => c.description === caseDescription);
+    const submittedCase = submitted.cases.find(c => c.description === caseDescription);
+    const { caseId, receivedAt } = submittedCase;
     assert.ok(caseId && receivedAt);
-    console.log('REHEARSAL STEP 11 farmer case submitted');
+    assert.equal(submittedCase.linkedRequestId, linkedRequestId);
+    await farmer.locator('[data-risk-card="' + caseId + '"]').getByText(linkedRequestId, { exact: true }).waitFor();
+    console.log('REHEARSAL STEP 11 farmer case submitted with the existing request linked');
 
     let card = await currentCase(cooperative, caseId);
     await card.locator('[data-risk-approved-delay]').check();
@@ -247,8 +277,20 @@ async function rehearseWorkflow(browser) {
     card = await currentCase(farmer, caseId);
     assert.equal((await request(farmer, '/api/cases')).cases[0].status, 'CLOSED');
     await card.getByText('농가 확인 완료', { exact: false }).waitFor();
-    assert.deepEqual(errors, []);
     console.log('REHEARSAL STEP 16 farmer viewed the same case, confirmed receipt, and saw closure');
+
+    const salinityDescription = '염수 의심 신고. 현장 염도 측정값은 아직 없습니다.';
+    await form.locator('[name="caseType"]').selectOption('SALINITY_WARNING');
+    await form.locator('[name="description"]').fill(salinityDescription);
+    const salinity = await actionResponse(farmer, '/api/cases', 'case.create', () =>
+      form.locator('[type="submit"]').click());
+    const unmeasured = salinity.cases.find(c => c.description === salinityDescription);
+    assert.equal(unmeasured.fieldSalinity, null);
+    assert.equal(unmeasured.status, 'RECEIVED');
+    await farmer.locator('[data-risk-card="' + unmeasured.caseId + '"]')
+      .getByText(/신고 염도.*확인 필요/).waitFor();
+    assert.deepEqual(errors, []);
+    console.log('REHEARSAL STEP 11 alternate salinity case stored without a measured value');
   } finally {
     await Promise.all(contexts.map(context => context.close()));
     await fixture.close();

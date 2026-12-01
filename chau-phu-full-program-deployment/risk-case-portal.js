@@ -96,6 +96,7 @@
      '<p role="alert" class="risk-overdue">OVERDUE — 시범 처리목표 경과, 담당자 재확인 필요. 법정 위반 판정 아님.</p>':'')+
    '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
     ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
+   (c.linkedRequestId?'<p>'+esc(label('CASE_LINKED_REQUEST'))+' <span>'+esc(c.linkedRequestId)+'</span></p>':'')+
    '<p data-user-content>'+esc(c.description||'')+'</p>'+salinity+safety+
    '<p>운영자 결정: '+esc(label(c.operatorDecision?.decision||'확인 대기'))+
     ' · 사유 <span data-user-content>'+esc(c.operatorDecision?.reason||'미등록')+'</span></p>'+
