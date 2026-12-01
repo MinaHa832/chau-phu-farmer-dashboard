@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>메콩쑥쑥 | 발표 시연</title>
+  <link rel="stylesheet" href="./rehearsal.css">
+  <script defer src="./benefit-workflow.js" data-comparison-only></script>
+  <script defer src="./delivery-compliance.js"></script>
+  <script defer src="./risk-case-engine.js"></script>
+  <script defer src="./rehearsal.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a href="./" class="brand">메콩쑥쑥</a>
+      <span class="badge">발표 시연 · 합성 데이터</span>
+      <button type="button" id="restart" class="subtle">처음부터</button>
+    </div>
+  </header>
+  <main class="layout">
+    <h1>관개 운영 시연</h1>
+    <p class="intro">이 탭에서 역할별 조작과 결과를 재현합니다. 시연 기록은 이 탭에 저장됩니다.</p>
+    <nav id="scenes" aria-label="발표 단계"></nav>
+    <p id="announcement" class="sr-only" role="status"></p>
+    <div id="rehearsal-app" aria-label="현재 시연 단계">
+      <noscript>브라우저에서 JavaScript를 켜면 시연을 시작할 수 있습니다.</noscript>
+    </div>
+  </main>
+  <dialog id="reset-dialog">
+    <h2>시연을 처음부터 시작할까요?</h2>
+    <p>이 탭의 발표 시연 기록이 초기화됩니다.</p>
+    <div class="actions">
+      <button type="button" id="cancel-reset" class="secondary" autofocus>계속 시연</button>
+      <button type="button" id="confirm-reset">초기화</button>
+    </div>
+  </dialog>
+</body>
+</html>

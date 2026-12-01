@@ -1,3 +1,4 @@
+(function (root) {
 'use strict';
 // A pure adjudication module; caller must supply a server-published plan.
 // This module cannot operate pumps, mutate Supabase, or authorize money transfers.
@@ -138,4 +139,7 @@ function createDeliveryLookup(records,expectedObligations,options={}){
   getSeasonCompliance(serviceAreaId,seasonId){return evaluateSeasonCompliance(records,{...options,expectedObligations,serviceAreaId,seasonId});}
  };
 }
-module.exports={STATUS,BONUS,keyOf,resolveDeliveryEvidence,evaluateDeliveryCompliance,evaluateSeasonCompliance,evaluateOperatorBonusEligibility,createDeliveryLookup};
+const engine={STATUS,BONUS,keyOf,resolveDeliveryEvidence,evaluateDeliveryCompliance,evaluateSeasonCompliance,evaluateOperatorBonusEligibility,createDeliveryLookup};
+if (typeof module !== 'undefined' && module.exports) module.exports = engine;
+else root.MekongDeliveryCompliance = engine;
+})(globalThis);

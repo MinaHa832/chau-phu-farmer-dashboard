@@ -9,6 +9,10 @@
     baselineKwh: 3200, actualKwh: 2800, electricityRate: 3000,
     baselineFuelL: 0, actualFuelL: 0, fuelRate: 0, extraCost: 300000
   });
+  if (document.currentScript?.hasAttribute('data-comparison-only')) {
+    window.MekongBenefitComparison = Object.freeze({ calculate, canVerify, example: EXAMPLE_COMPARISON });
+    return;
+  }
   const $ = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const dict = {
