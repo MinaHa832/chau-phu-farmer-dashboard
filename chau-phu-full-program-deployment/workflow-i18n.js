@@ -146,6 +146,23 @@ POLICY_EVIDENCE_REQUIRED|비교기준의 출처·검토 증빙이 필요합니�
 RESUME_AUTHORIZATION_REQUIRED|운영자의 승인된 재개 절차가 필요합니다.|Cần quy trình khởi động lại đã duyệt.|An authorized operator restart procedure is required.
 RESUME_VERIFICATION_REQUIRED|수질 재측정과 시설 검사를 먼저 확인해 주세요.|Xác nhận đo lại chất lượng và kiểm tra công trình trước.|Confirm water retesting and facility inspection first.
 STOP_AUTHORIZATION_REQUIRED|운영자의 승인된 중단 절차가 필요합니다.|Cần quy trình dừng đã duyệt.|An authorized operator stop procedure is required.
+CASE_APPROVED_ACCOUNT|공동 사건을 접수하거나 처리하려면 해당 역할의 승인된 계정으로 로그인하세요.|Đăng nhập bằng tài khoản đã duyệt cho vai trò tương ứng để gửi hoặc xử lý hồ sơ.|Sign in with an approved account for your role to submit or handle a shared case.
+CASE_PROPOSED_TIME|변경 제안 일정|Lịch thay đổi đề xuất|Proposed revised time
+CASE_PUBLISH_REASON|게시 사유|Lý do công bố|Publication reason
+CASE_REPORTED_SALINITY|신고 염도·계측 출처 (독립 검증 전)|Độ mặn và nguồn đo trong phản ánh (chưa xác minh độc lập)|Reported salinity and measurement source (pending independent review)
+CASE_FARMER_REPLY|농가 회신|Phản hồi của nông hộ|Farmer reply
+CASE_REPLY_CONFIRMED|농가 확인 완료|Nông hộ đã xác nhận|Farmer confirmed
+CASE_REPLY_DISPUTED|농가 이의제기 접수|Đã nhận khiếu nại của nông hộ|Farmer dispute received
+CASE_OPERATOR_EVIDENCE|현장 확인 내용과 증빙|Kết quả kiểm tra hiện trường và chứng từ|Field observations and evidence
+CASE_OPERATOR_CHECKS|펌프 가동, 수위·안전범위, 수로 연결, 공급 가능량, 예상 이동시간, 필요 시한 내 도달 여부를 기록하세요. 확인되지 않은 항목은 미확인으로 적으세요.|Ghi khả năng chạy bơm, mực nước và giới hạn an toàn, kết nối kênh, lượng nước có thể cấp, thời gian truyền nước và khả năng đến đúng hạn. Đánh dấu mục chưa xác minh.|Record pump availability, water level and safe range, canal connectivity, available volume, travel time and whether water can arrive by the deadline. Mark unverified items.
+CASE_APPROVED_DELAY|승인 급수계획과 대조해 지연을 확인함|Đã xác nhận chậm cấp đối chiếu với kế hoạch duyệt|Delay confirmed against the approved delivery plan
+CASE_CONNECTION|수로 연결 검토|Kiểm tra kết nối kênh|Canal connection review
+CASE_CONNECTED|연결 확인|Đã xác nhận kết nối|Connection confirmed
+CASE_DISCONNECTED|연결되지 않음|Không có kết nối|Disconnected
+CASE_FACILITY|펌프·시설 상태 검토|Kiểm tra tình trạng bơm và công trình|Pump and facility review
+CASE_AVAILABLE|가동 가능 확인|Đã xác nhận có thể vận hành|Availability confirmed
+CASE_UNAVAILABLE|가동 불가|Không thể vận hành|Unavailable
+CASE_WATER_QUALITY|수질 확인 필요 여부|Có cần xác minh chất lượng nước hay không|Water quality check needed
 `;
  const phrases=`
 기간|Kỳ|Period

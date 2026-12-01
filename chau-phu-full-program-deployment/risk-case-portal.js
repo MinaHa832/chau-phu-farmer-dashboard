@@ -32,6 +32,11 @@
   return el;
  }
  function statusText(c){return label(c.priority)+' · '+label(c.status);}
+ function feasibilityField(name,title,options){
+  return '<label>'+esc(label(title))+'<select name="'+name+'">'+
+   [['UNVERIFIED','UNVERIFIED'],...options].map(([value,text])=>
+    '<option value="'+value+'">'+esc(label(text))+'</option>').join('')+'</select></label>';
+ }
  const actions={
   cooperative:{RECEIVED:[['case.triage','신고 접수·긴급도 판정']],
     TRIAGED:[['case.feasibility','시설·공급 가능성 검토']],
@@ -67,12 +72,22 @@
  function caseCard(c,who){
   const versions=c.previousPlanning?'<p>원 계획: '+esc(c.previousPlanning.originalDeliveryAt||'미등록')+
     ' · 계획 버전 '+esc(c.previousPlanning.approvedPlanVersion)+'</p>':'';
+  const proposal=c.status==='PLAN_CHANGE_PENDING'?'<p><b>'+esc(label('CASE_PROPOSED_TIME'))+'</b> '+
+    esc(c.operatorDecision?.proposedDeliveryAt||label('공급불가·대체조치 검토'))+'</p>':'';
   const changed=c.planning?'<p><b>게시된 변경 일정:</b> '+esc(c.planning.revisedDeliveryAt||'공급불가·대체조치 검토')+
-     ' · 승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>':'';
+     ' · 승인자 '+esc(c.planning.approvedBy)+' · 게시 '+esc(c.planning.publishedAt)+'</p>'+
+     '<p>'+esc(label('CASE_PUBLISH_REASON'))+' <span data-user-content>'+esc(c.planning.reason)+'</span></p>':'';
   const delivery=c.deliveryReview?'<p>급수이행: <b>'+esc(label(c.deliveryReview.complianceStatus||'UNVERIFIED'))+
     '</b> · 원인 '+esc(label(c.deliveryReview.failureCause||'CAUSE_UNVERIFIED'))+'</p>':'';
   const safety=c.safetyReview?'<p>수질/시설 검토: <b>'+esc(label(c.safetyReview.status||'UNVERIFIED'))+
     '</b> · 실제 가동상태 '+esc(label(c.facilityState?.status||'중단·재개 실행기록 없음'))+'</p>':'';
+  const salinity=c.caseType==='SALINITY_WARNING'?'<p>'+esc(label('CASE_REPORTED_SALINITY'))+' '+
+    esc(c.fieldSalinity==null?label('UNVERIFIED'):
+      [c.fieldSalinity,c.salinityUnit,c.measurementAt,c.measurementLocation,c.measurementSource].filter(x=>x!=null&&x!=='').join(' · '))+'</p>':'';
+  const reply=c.farmerReply?'<p>'+esc(label('CASE_FARMER_REPLY'))+' '+
+    esc(label(c.farmerReply.status==='DISPUTED'?'CASE_REPLY_DISPUTED':'CASE_REPLY_CONFIRMED'))+'</p>':'';
+  const evidence=who!=='farmer'&&c.operatorDecision?.evidence?
+   '<p>'+esc(label('CASE_OPERATOR_EVIDENCE'))+' <span data-user-content>'+esc(c.operatorDecision.evidence)+'</span></p>':'';
   const notices=noticeFor(c.caseId).map(n=>'<p>고지 '+esc(n.id)+' · '+esc(label(n.channel==='paper'?'paperChannel':'appChannel'))+' · '+esc(label(({issued:'noticeIssued',delivered:'noticeDelivered',acknowledged:'noticeAcknowledged'})[n.status]||n.status))+' · '+esc(n.createdAt)+'</p>').join('');
   const history=who==='farmer'?'':'<details><summary>사건 변경·감사 이력</summary><pre class="risk-case-history" data-user-content>'+esc(JSON.stringify(c.history||[],null,2))+'</pre></details>';
   return '<article class="risk-case-item" data-risk-card="'+esc(c.caseId)+'"><h3>'+esc(c.caseId)+'</h3>'+
@@ -81,13 +96,25 @@
      '<p role="alert" class="risk-overdue">OVERDUE — 시범 처리목표 경과, 담당자 재확인 필요. 법정 위반 판정 아님.</p>':'')+
    '<p>접수 '+esc(c.receivedAt)+' · 요청 시각 '+esc(c.requestedDeliveryAt||'미등록')+
     ' · 필요 마감 '+esc(c.requiredByAt||'미등록')+'</p>'+
-   '<p data-user-content>'+esc(c.description||'')+'</p>'+safety+
+   '<p data-user-content>'+esc(c.description||'')+'</p>'+salinity+safety+
    '<p>운영자 결정: '+esc(label(c.operatorDecision?.decision||'확인 대기'))+
-    ' · 사유 <span data-user-content>'+esc(c.operatorDecision?.reason||'미등록')+'</span></p>'+versions+changed+delivery+notices+history+
+    ' · 사유 <span data-user-content>'+esc(c.operatorDecision?.reason||'미등록')+'</span></p>'+
+    evidence+versions+proposal+changed+delivery+reply+notices+history+
    (who==='farmer'?'':'<label>처리 사유·확인 증빙<input type="text" data-risk-reason maxlength="1000" placeholder="필수 증빙 및 판단 근거"></label>')+
+   (who==='cooperative'&&c.status==='RECEIVED'?
+    '<label><input type="checkbox" data-risk-approved-delay>'+esc(label('CASE_APPROVED_DELAY'))+'</label>':'')+
+   (who==='cooperative'&&c.status==='TRIAGED'?
+    feasibilityField('connectionStatus','CASE_CONNECTION',[
+     ['CONNECTED','CASE_CONNECTED'],['DISCONNECTED','CASE_DISCONNECTED']])+
+    feasibilityField('facilityStatus','CASE_FACILITY',[
+     ['AVAILABLE','CASE_AVAILABLE'],['UNAVAILABLE','CASE_UNAVAILABLE']])+
+    feasibilityField('qualityStatus','CASE_WATER_QUALITY',[
+     ['CAUTION','CAUTION'],['RECHECK_REQUIRED','RECHECK_REQUIRED']]):'')+
    (who==='operator'&&c.status==='FEASIBILITY_REVIEW'?
     '<label>운영안<select data-risk-decision><option value="REDELIVERY">재급수</option><option value="RESCHEDULE">일정 변경</option><option value="CANNOT_SUPPLY">공급 불가</option></select></label>'+
-    '<label>변경 희망시각<input data-risk-time type="datetime-local"></label>':'')+
+    '<label>변경 희망시각<input data-risk-time type="datetime-local"></label>'+
+    '<label>'+esc(label('CASE_OPERATOR_EVIDENCE'))+'<textarea data-risk-evidence maxlength="2000" rows="3"></textarea></label>'+
+    '<p>'+esc(label('CASE_OPERATOR_CHECKS'))+'</p>':'')+
    (who==='manager'&&c.status==='DELIVERY_REVIEW'?
     '<label>시정 재확인 예정<input data-risk-recheck type="datetime-local"></label>':'')+
    (who==='manager'&&c.caseType==='SALINITY_WARNING'?
@@ -175,10 +202,10 @@
    if(page==='requests'){
     content(rootPanel,'<h2>급수 위험 신고·처리함</h2>'+
       '<p>단일 caseId · 공용 서버기록 · 원 급수요청은 linkedRequestId로만 연결</p>'+
-      (demo()?'<p>[가정·시연] 공개 시연계정은 실제 사건 쓰기·승인 불가.</p>':'')+
+      (demo()?'<p>'+esc(label('CASE_APPROVED_ACCOUNT'))+'</p>':
       (lastError?'<p role="alert">'+esc(label(lastError))+'</p>':'')+
       (who==='farmer'?farmerForm():who==='cooperative'?proxyForm():who==='platform'?policyForm():'')+
-      (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>'));
+      (loaded?currentCases().map(c=>caseCard(c,who)).join('')||'<p>접수된 사건 없음</p>':'<p>서버 사건 기록 확인 중</p>')));
    }
   }
   if(page==='home'&&who==='farmer'){
@@ -228,14 +255,19 @@
  async function onClick(event){
   const btn=event.target.closest('[data-risk-action]');if(!btn)return;
   event.preventDefault();
-  if(resetIdentity()||!client().active())return;
+  if(resetIdentity()||!client().active()||demo())return;
   const c=currentCases().find(row=>row.caseId===btn.dataset.riskCase);if(!c)return;
   const card=btn.closest('[data-risk-card]'),note=card.querySelector('[data-risk-reason]')?.value?.trim()||'';
   const act=btn.dataset.riskAction,extra={reason:note,evidence:note};
-  if(act==='case.triage')extra.approvedDelayConfirmed=false; // Reporter statement is not proof of lateness.
-  if(act==='case.feasibility')Object.assign(extra,{connectionStatus:'UNVERIFIED',facilityStatus:'UNVERIFIED',qualityStatus:'UNVERIFIED'});
+  if(act==='case.triage')extra.approvedDelayConfirmed=card.querySelector('[data-risk-approved-delay]')?.checked===true;
+  if(act==='case.feasibility'){
+   for(const name of ['connectionStatus','facilityStatus','qualityStatus']){
+    extra[name]=card.querySelector('select[name="'+name+'"]')?.value||'UNVERIFIED';
+   }
+  }
   if(act==='case.operator.decide')Object.assign(extra,{decision:card.querySelector('[data-risk-decision]').value,
-    proposedDeliveryAt:iso(card.querySelector('[data-risk-time]').value)});
+    proposedDeliveryAt:iso(card.querySelector('[data-risk-time]').value),
+    evidence:card.querySelector('[data-risk-evidence]').value.trim()});
   if(act==='case.operator.propose'){
    const weeks=root.MekongCloud?.snapshot?.planning?.plan?.weeks||[];
    const requests=root.MekongBenefit?.getState()?.requests||[];
@@ -284,6 +316,7 @@
   finally{btn.disabled=false;}
  }
  async function onSubmit(event){
+  if(demo())return;
   if(event.target.id==='riskPolicyForm'){
    event.preventDefault();const form=event.target,button=form.querySelector('[type="submit"]');
    const f=Object.fromEntries(new FormData(form));

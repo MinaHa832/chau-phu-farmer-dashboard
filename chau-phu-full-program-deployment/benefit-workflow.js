@@ -4,6 +4,11 @@
   const STORE_KEY = 'mekong-suksuk.benefits.v1';
   const FARM_KEYS = ['mekong-suksuk.farms.v4', 'mekong-suksuk.farms.v3'];
   const RMUS = Array.from({ length: 18 }, (_, i) => `RMU-${String(i + 1).padStart(2, '0')}`);
+  const EXAMPLE_COMPARISON = Object.freeze({
+    baselineWaterM3: 10000, actualWaterM3: 8500,
+    baselineKwh: 3200, actualKwh: 2800, electricityRate: 3000,
+    baselineFuelL: 0, actualFuelL: 0, fuelRate: 0, extraCost: 300000
+  });
   const $ = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const dict = {
@@ -42,6 +47,9 @@
   };
 
   dict.en = window.MekongI18n?.benefitEnglish || {};
+  dict.ko.examplePreview = '합성 예시 · 검증 및 지급 대상 제외. 실제 기록을 입력하면 입력값 기준 미리보기로 돌아갑니다.';
+  dict.vi.examplePreview = 'Ví dụ giả lập, không dùng để xác minh hoặc chi trả. Nhập số liệu thực để xem lại kết quả theo dữ liệu nhập.';
+  dict.en = { ...dict.en, examplePreview: 'Synthetic example, excluded from verification and payment. Edit the form to preview your own inputs.' };
   dict.ko.operatorReportPrivacy='신고 유형과 처리 상태만 표시합니다. 신고 원문과 식별 정보는 제3자 현장관리자가 확인합니다.';
   dict.vi.operatorReportPrivacy='Chỉ hiển thị loại và trạng thái. Giám sát hiện trường độc lập xem báo cáo gốc và thông tin định danh.';
   Object.keys(dict.ko).forEach(key => window.MekongI18n?.add(dict.ko[key],dict.vi[key]||dict.ko[key],dict.en[key]||dict.ko[key]));
@@ -49,6 +57,7 @@
   if(!window.MekongI18n) try { language = localStorage.getItem('mekong-suksuk.benefit-language') || 'ko'; } catch (_) {}
   let activeRole = 'operator';
   let state = loadState();
+  let showingExample = false;
   const t = (key) => (dict[language] || dict.ko)[key] || dict.ko[key] || key;
 
   function emptyState() { return { schema: 'mekong-suksuk-benefits/v1', records: [], incidents: [], operations: [], requests: [] }; }
@@ -211,7 +220,7 @@
     renderFarmerRequests(selected);
   }
   function previewValues() {
-    const record = {
+    const record = showingExample ? EXAMPLE_COMPARISON : {
       baselineWaterM3: numberFrom('benefitBaselineWater'), actualWaterM3: numberFrom('benefitActualWater'),
       baselineKwh: numberFrom('benefitBaselineKwh'), actualKwh: numberFrom('benefitActualKwh'), electricityRate: numberFrom('benefitElectricityRate'),
       baselineFuelL: numberFrom('benefitBaselineFuel'), actualFuelL: numberFrom('benefitActualFuel'), fuelRate: numberFrom('benefitFuelRate'), extraCost: numberFrom('benefitExtraCost') || 0
@@ -223,6 +232,8 @@
     const fuel = $('benefitPreviewFuel');
     const cost = $('benefitPreviewNet');
     if (!water) return;
+    const help = water.closest('.benefit-preview')?.querySelector('[data-i18n="previewHelp"]');
+    if (help) help.textContent = t(showingExample ? 'examplePreview' : 'previewHelp');
     water.textContent = result.waterDelta === null ? '—' : `${numberText(result.waterDelta, 1)} m³`;
     rate.textContent = result.waterPct === null ? '—' : `${numberText(result.waterPct, 1)}%`;
     electricity.textContent = moneyText(result.electricity);
@@ -230,6 +241,10 @@
     cost.textContent = moneyText(result.netCost);
     water.classList.toggle('is-negative', result.waterDelta !== null && result.waterDelta < 0);
     cost.classList.toggle('is-negative', result.netCost !== null && result.netCost < 0);
+  }
+  function previewFormValues() {
+    showingExample = false;
+    previewValues();
   }
   function allocationWeeks() {
     const plan = window.__MEKONG_ALLOCATION_PLAN__;
@@ -475,6 +490,7 @@
   }
   async function handleRecordSubmit(event) {
     event.preventDefault();
+    if (showingExample) { announce(t('examplePreview')); return; }
     const baselineWater = numberFrom('benefitBaselineWater');
     const actualWater = numberFrom('benefitActualWater');
     const baselineStart = $('benefitBaselineStart').value, baselineEnd = $('benefitBaselineEnd').value;
@@ -503,22 +519,9 @@
     render(); announce(t('savedMessage'));
   }
   function loadDemo() {
-    if(window.MekongCloud?.enabled){announce(window.MekongCloud.t('noReplace'));return;}
-    state.records = state.records.filter((record) => !record.demo);
-    const record = {
-      id: 'BEN-DEMO-SEASON', cycleLabel: language === 'vi' ? 'Ví dụ minh họa · vụ so sánh' : '예시 시나리오 · 동일 작기 비교',
-      rmu: 'RMU-01', serviceArea: language === 'vi' ? 'Đoạn bơm thử nghiệm (giả định)' : '시범 펌프 구간 (가정)',
-      baselineStart: '2024-07-01', baselineEnd: '2024-10-20', currentStart: '2025-07-01', currentEnd: '2025-10-20',
-      baselineWaterM3: 10000, actualWaterM3: 8500, baselineKwh: 3200, actualKwh: 2800, electricityRate: 3000,
-      baselineFuelL: 0, actualFuelL: 0, fuelRate: 0, extraCost: 300000,
-      measureBasis: 'meter', deliveryQuality: 'adequate', baselineEvidence: '예시 계량 기록 (합성 값)', actualEvidence: '예시 계량 기록 (합성 값)',
-      checkScope: true, checkCrop: true, checkWeather: true, operatorNote: '예시 계산 전용. 실제 측정·단가·급수권역 자료가 아닙니다.',
-      status: 'awaiting_farmer', demo: true, createdAt: new Date().toISOString(), history: []
-    };
-    addHistory(record, 'demo', 'loaded', 'synthetic');
-    state.records.unshift(record);
-    if (!saveState()) { state.records.shift(); return; }
-    render(); announce(t('demoBadge'));
+    showingExample = true;
+    previewValues();
+    announce(t('examplePreview'));
   }
   async function handleFarmerAction(event) {
     const button = event.target.closest('[data-farmer-action]');
@@ -599,8 +602,8 @@
     }));
     document.querySelectorAll('[data-benefit-role]').forEach((button) => button.addEventListener('click', () => { activeRole = button.dataset.benefitRole; renderRoles(); }));
     $('benefitForm').addEventListener('submit', handleRecordSubmit);
-    $('benefitForm').addEventListener('input', previewValues);
-    $('benefitForm').addEventListener('change', previewValues);
+    $('benefitForm').addEventListener('input', previewFormValues);
+    $('benefitForm').addEventListener('change', previewFormValues);
     $('benefitLoadDemo').addEventListener('click', loadDemo);
     $('benefitExport').addEventListener('click', exportRecords);
     $('benefitFarmerFarm').addEventListener('change', renderFarmer);

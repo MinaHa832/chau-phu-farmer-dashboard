@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
+const {rehearseWorkflow}=require('./rehearsal-browser.cjs');
 const base='http://127.0.0.1:4173/';
 const output=path.join(__dirname,'..','e2e-results');
 fs.mkdirSync(output,{recursive:true});
@@ -137,6 +138,7 @@ async function run(){
   assert.equal(await live.locator('#cloudDemoForm').isVisible(),false,'switch role must not reopen the old role form');
   await live.screenshot({path:path.join(output,'demo-switch-role-gateway.png')});
   await cloud.close();
+  await rehearseWorkflow(browser);
   console.log('CHROMIUM_E2E_PASS farmer-entry, farm/week daily, operator request/schedule, manager reports, platform formula, ko/vi/en, mobile, Supabase-gate UI (status mocked)');
   console.log('WEEK_PARITY '+JSON.stringify(parity));
   console.log('BROWSER_PAGE_ERRORS '+errors.length+' '+JSON.stringify(errors.slice(0,8)));
