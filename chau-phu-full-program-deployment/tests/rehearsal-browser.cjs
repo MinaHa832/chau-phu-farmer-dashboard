@@ -118,7 +118,9 @@ async function rehearseWorkflow(browser) {
     const comparisonPanel = operator.locator('details.benefit-advanced').filter({
       has: operator.locator('#benefitForm')
     });
-    await comparisonPanel.locator('summary').click();
+    if (!await comparisonPanel.evaluate(details => details.open)) {
+      await comparisonPanel.locator('summary').click();
+    }
     await operator.locator('#benefitLoadDemo').click();
     assert.equal(await operator.locator('#benefitPreviewWater').innerText(), '1,500 m³');
     assert.equal(await operator.locator('#benefitPreviewElectricity').innerText(), '1,200,000 VND');
