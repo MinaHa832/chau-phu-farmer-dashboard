@@ -68,3 +68,34 @@ test('workflow text keys provide ko/vi/en without altering enum values',()=>{
  }
  for(const key of ['COMPLIANT','NON_COMPLIANT','WORKFLOW_SCHEDULE_TITLE','DEMO_READ_ONLY','EVIDENCE_REQUIRED'])assert.ok(catalog[key],key);
 });
+
+test('calendar refreshes a published change after an in-flight request even when delivery records fail',async()=>{
+ const calls=[];
+ const env=runtime(url=>new Promise(resolve=>calls.push({url,resolve})));
+ env.root.MekongPortal.role='platform';
+ env.root.MekongCloud.profile.role='platform';
+ env.document.body.dataset.portalPage='schedule';
+ env.document.querySelector=()=>true;
+ env.document.createElement=()=>({});
+ const ordinary={id:'ordinary-weekly-schedule'};
+ const parent={
+  firstElementChild:ordinary,
+  append(node){env.panels.set(node.id,node);},
+  prepend(node){this.firstElementChild=node;}
+ };
+ env.panels.set('portalScheduleContent',parent);
+ env.load('workflow-panels.js');
+ assert.equal(parent.firstElementChild.id,'workflowCalendar');
+ assert.match(parent.firstElementChild.innerHTML,/WORKFLOW_LOADING/);
+ env.listeners['mekong:records-updated']();
+ const result=(value,ok=true)=>({ok,json:async()=>value});
+ calls[0].resolve(result({records:[]}));
+ calls[1].resolve(result({calendar:{weeks:[]}}));
+ await tick();
+ assert.deepEqual(calls.map(call=>call.url),['/api/delivery','/api/workflow','/api/delivery','/api/workflow']);
+ const row={farmId:'FARM-A',rmu:'RMU-01',caseSchedule:{caseId:'CASE-123',originalDeliveryAt:'08:00',revisedDeliveryAt:'10:00',complianceStatus:'UNVERIFIED'}};
+ calls[2].resolve(result({error:'WORKFLOW_UNAVAILABLE'},false));
+ calls[3].resolve(result({calendar:{weeks:[{startDate:'2026-11-30',rows:[row]}]}}));
+ await tick();
+ assert.match(parent.firstElementChild.innerHTML,/data-calendar-case="CASE-123"[\s\S]*08:00[\s\S]*10:00/);
+});

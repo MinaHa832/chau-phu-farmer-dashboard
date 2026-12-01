@@ -8,17 +8,17 @@
  const $=id=>document.getElementById(id),client=root.MekongWorkflowClient;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const t=v=>esc(client.text(v)),role=()=>root.MekongPortal?.role;
- let identity='',generation=0,loading=false,lastFetch=0,data=null,error='',saved=false,pending=false;
+ let identity='',generation=0,loading=false,refreshAgain=false,lastFetch=0,data=null,error='',calendarError='',saved=false,pending=false;
  function reset(){
   const next=client.identity();if(next===identity)return;
-  identity=next;generation++;loading=false;lastFetch=0;data=null;error='';saved=false;pending=false;
+  identity=next;generation++;loading=false;refreshAgain=false;lastFetch=0;data=null;error='';calendarError='';saved=false;pending=false;
   for(const id of ['workflowDeliveryPanel','workflowBenefitGate','workflowCalendar'])$(id)?.remove();
  }
  function panel(parent,id){
   if(!parent)return null;let n=$(id);if(!n){n=document.createElement('section');n.id=id;n.className='card';parent.append(n);}return n;
  }
- const input=(label,name,type='text')=>'<label class="field">'+t(label)+'<input name="'+name+'" type="'+type+'" required maxlength="2000"></label>';
- const select=(label,name,options)=>'<label class="field">'+t(label)+'<select name="'+name+'">'+options.map(([v,label])=>'<option value="'+esc(v)+'">'+t(label)+'</option>').join('')+'</select></label>';
+ const input=(label,name,type='text')=>'<label class="benefit-field"><span>'+t(label)+'</span><input name="'+name+'" type="'+type+'" required maxlength="2000"></label>';
+ const select=(label,name,options)=>'<label class="benefit-field"><span>'+t(label)+'</span><select name="'+name+'">'+options.map(([v,label])=>'<option value="'+esc(v)+'">'+t(label)+'</option>').join('')+'</select></label>';
  const feedback=()=>'<p role="status" aria-live="polite">'+(error?t(error):saved?t('WORKFLOW_SAVED'):data?'':t('WORKFLOW_LOADING'))+'</p>';
  const complianceMark={COMPLIANT:'O',NON_COMPLIANT:'X'};
  const measurementLabel={meter:'WORKFLOW_METER',verified_field:'WORKFLOW_FIELD',verified_alternative:'WORKFLOW_ALTERNATIVE'};
@@ -49,10 +49,12 @@
   if(action)controls='<form data-delivery-action="'+action+'" data-delivery-id="'+esc(row.id)+'">'+controls+
    input('WORKFLOW_EVIDENCE','evidence')+'<button class="btn btn-primary" type="submit">'+t(who==='farmer'?'WORKFLOW_APPEAL':'WORKFLOW_SAVE_REVIEW')+'</button></form>';
   if(who==='manager'&&row.farmerDispute?.status==='OPEN')controls+='<form data-delivery-action="delivery.manager.resolve_dispute" data-delivery-id="'+esc(row.id)+'">'+input('WORKFLOW_RESOLUTION_EVIDENCE','evidence')+'<button class="btn btn-secondary">'+t('WORKFLOW_RESOLVE_DISPUTE')+'</button></form>';
-  return '<article class="workspace-notice" data-delivery-record="'+esc(row.id)+'"><h3>'+esc(row.farmId)+' · '+esc(row.weekStart)+'</h3>'+
-   '<p>'+t('WORKFLOW_PLAN')+': '+esc(row.plannedM3??'—')+' m³ · '+t('WORKFLOW_ACTUAL')+': '+esc(row.actualM3??'—')+' m³ · '+t('WORKFLOW_DEADLINE')+': '+esc(row.approvedDeadlineAt||'—')+'</p>'+
-   '<p>'+(complianceMark[row.complianceStatus]?'<span aria-hidden="true">'+complianceMark[row.complianceStatus]+' · </span>':'')+
-   '<strong>'+t(row.complianceStatus)+'</strong> · '+t(row.reviewStatus)+'</p>'+
+  const tone=row.complianceStatus==='COMPLIANT'?' verified':row.complianceStatus==='NON_COMPLIANT'?' disputed':'';
+  return '<article class="benefit-request-card" data-delivery-record="'+esc(row.id)+'"><div class="benefit-operation-top"><h3>'+esc(row.farmId)+' · '+esc(row.weekStart)+'</h3>'+
+   '<span class="benefit-state'+tone+'">'+(complianceMark[row.complianceStatus]?'<span aria-hidden="true">'+complianceMark[row.complianceStatus]+' · </span>':'')+
+   '<span>'+t(row.complianceStatus)+'</span></span></div>'+
+   '<p class="benefit-record-meta">'+t('WORKFLOW_PLAN')+': '+esc(row.plannedM3??'—')+' m³ · '+t('WORKFLOW_ACTUAL')+': '+esc(row.actualM3??'—')+' m³ · '+t('WORKFLOW_DEADLINE')+': '+esc(row.approvedDeadlineAt||'—')+'</p>'+
+   '<p class="benefit-record-meta">'+t(row.reviewStatus)+'</p>'+
    (who!=='farmer'?'<p>'+t('WORKFLOW_OPERATOR_STEP')+': '+t(row.operatorRecord?'WORKFLOW_SUBMITTED':'PENDING_VERIFICATION')+' → '+t('WORKFLOW_PLATFORM_STEP')+': '+t(row.platformReview?.status||'PENDING_VERIFICATION')+' → '+t('WORKFLOW_MANAGER_STEP')+': '+t(row.independentReview?.status||'PENDING_VERIFICATION')+'</p>'+verificationDetails(row):'')+controls+'</article>';
  }
  function operationForm(){
@@ -87,15 +89,10 @@
     target.dataset.fingerprint=fingerprint;
     target.innerHTML='<h2>'+t('WORKFLOW_DELIVERY_TITLE')+'</h2><p>'+t('WORKFLOW_DELIVERY_HELP')+'</p>'+feedback()+
      (root.MekongCloud.profile?.demo?'<p>'+t('DEMO_READ_ONLY')+'</p>':operationForm()+cooperativeForm())+
-     (data?.records?.map(recordCard).join('')||'<p>'+t('WORKFLOW_NO_RECORDS')+'</p>');
+     '<div class="benefit-request-queue">'+(data?.records?.map(recordCard).join('')||'<p class="benefit-empty">'+t('WORKFLOW_NO_RECORDS')+'</p>')+'</div>';
    }
   }
-  if(page==='schedule'){
-   const n=panel($('portalScheduleContent'),'workflowCalendar');
-   const rows=(data?.workflow?.calendar?.weeks||[]).flatMap(w=>(w.rows||[]).filter(r=>r.caseSchedule).map(r=>({week:w.startDate,...r})));
-   if(n)n.innerHTML='<h2>'+t('WORKFLOW_SCHEDULE_TITLE')+'</h2><p>'+t('WORKFLOW_SCHEDULE_HELP')+'</p>'+feedback()+
-    (rows.length?'<div class="table-wrap"><table><thead><tr>'+['farm','week','WORKFLOW_ORIGINAL','WORKFLOW_REVISED','WORKFLOW_REVIEW'].map(k=>'<th>'+t(k)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.farmId)+'</td><td>'+esc(r.week)+'</td><td>'+esc(r.caseSchedule.originalDeliveryAt||'—')+'</td><td>'+esc(r.caseSchedule.revisedDeliveryAt||'—')+'</td><td>'+t(r.caseSchedule.complianceStatus)+'</td></tr>').join('')+'</tbody></table></div>':'<p>'+t('WORKFLOW_NO_CHANGES')+'</p>');
-  }
+  if(page==='schedule')renderCalendar();
   if(page==='benefits'){
    const n=panel($('portalBenefitsContent'),'workflowBenefitGate');
    if(n)n.innerHTML='<h2>'+t('WORKFLOW_BONUS_TITLE')+'</h2><p>'+t('WORKFLOW_NO_PAYMENT')+'</p>'+feedback()+
@@ -109,15 +106,52 @@
     ((data?.workflow?.deliveryReviews?.approvals||[]).map(a=>'<p>'+esc(a.serviceAreaId)+' · '+esc(a.seasonId)+' · '+t(a.gateStatus)+' · v'+esc(a.approvedPlanVersion)+' · '+esc(a.reviewedAt)+'</p>').join('')||'<p>'+t('WORKFLOW_NO_REVIEWS')+'</p>');
   }
  }
+ function renderCalendar(){
+  const parent=$('portalScheduleContent');
+  const section=panel(parent,'workflowCalendar');
+  if(!section)return;
+  if(parent.firstElementChild!==section)parent.prepend(section);
+  const calendar=data?.workflow?.calendar;
+  const rows=(calendar?.weeks||[]).flatMap(week=>(week.rows||[]).filter(row=>row.caseSchedule)
+   .map(row=>({week:week.startDate,...row})));
+  const status=calendarError||(loading||!calendar?'WORKFLOW_LOADING':
+   calendar.source==='PUBLISHED_PLAN_UNAVAILABLE'?'WORKFLOW_APPROVED_TERMS_REQUIRED':'WORKFLOW_NO_CHANGES');
+  const table=rows.length?'<div class="table-wrap"><table class="portal-schedule-table"><thead><tr>'+
+    ['CASE_REFERENCE','farm','week','WORKFLOW_ORIGINAL','WORKFLOW_REVISED','WORKFLOW_REVIEW']
+    .map(key=>'<th scope="col">'+t(key)+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(row=>'<tr data-calendar-case="'+esc(row.caseSchedule.caseId)+'"><td>'+esc(row.caseSchedule.caseId)+'</td>'+
+      '<td><strong>'+esc(row.farmId)+'</strong><small>'+esc(row.rmu||'')+'</small></td><td>'+esc(row.week)+'</td>'+
+      '<td>'+esc(row.caseSchedule.originalDeliveryAt||'—')+'</td><td><strong>'+esc(row.caseSchedule.revisedDeliveryAt||'—')+
+      '</strong></td><td>'+t(row.caseSchedule.complianceStatus)+'</td></tr>').join('')+'</tbody></table></div>':
+    '<p class="benefit-empty" role="status">'+t(status)+'</p>';
+  section.innerHTML='<div class="card-top"><div><h2>'+t('WORKFLOW_SCHEDULE_TITLE')+'</h2>'+
+   '<p class="muted">'+t('WORKFLOW_SCHEDULE_HELP')+'</p></div></div>'+table;
+ }
  async function refresh(force=false){
-  reset();if(!client.active()||loading||(!force&&Date.now()-lastFetch<5000))return;
-  loading=true;const own=generation;
+  reset();
+  if(!client.active())return;
+  if(loading){if(force)refreshAgain=true;return;}
+  if(!force&&Date.now()-lastFetch<5000)return;
+  loading=true;
+  const own=generation;
+  let accepted=false;
   try{
-   const [delivery,workflow]=await Promise.all([client.api('/api/delivery'),client.api('/api/workflow')]);
-   if(own!==generation)return;
-   data={...delivery,workflow};error='';lastFetch=Date.now();render();
-  }catch(e){if(own===generation&&e.message!=='SESSION_CHANGED'){error=e.message;render();}}
-  finally{if(own===generation)loading=false;}
+   const [delivery,workflow]=await Promise.allSettled([client.api('/api/delivery'),client.api('/api/workflow')]);
+   if(own!==generation||refreshAgain)return;
+   const deliveryError=delivery.status==='rejected'?(delivery.reason?.message||'WORKFLOW_UNAVAILABLE'):'';
+   calendarError=workflow.status==='rejected'?(workflow.reason?.message||'WORKFLOW_UNAVAILABLE'):'';
+   data={...(delivery.status==='fulfilled'?delivery.value:data||{}),
+    workflow:workflow.status==='fulfilled'?workflow.value:data?.workflow};
+   error=deliveryError||calendarError;
+   if(!error)lastFetch=Date.now();
+   accepted=true;
+  }finally{
+   if(own===generation){
+    loading=false;
+    if(refreshAgain){refreshAgain=false;void refresh(true);}
+    else if(accepted)render();
+   }
+  }
  }
  document.addEventListener('submit',async event=>{
   const form=event.target;if(!form.matches('[data-delivery-action]'))return;
