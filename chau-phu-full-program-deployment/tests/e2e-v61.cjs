@@ -134,6 +134,8 @@ async function run(){
   await guestLink.waitFor();
   assert.equal(await guestLink.getAttribute('href'),'./?mode=guest');
   assert.equal((await cards.first().boundingBox()).y,(await cards.last().boundingBox()).y,'desktop roles share a row');
+  const roleGrid=await landing.locator('.entry-landing-roles').boundingBox();
+  assert.ok(roleGrid.width>=live.viewportSize().width*.9,'desktop cards span the viewport with side gutters');
   await live.screenshot({path:path.join(output,'entry-landing-desktop.png')});
   for(const [language,title] of [['vi','Bạn muốn bắt đầu như thế nào?'],['en','How would you like to start?'],['ko','어떻게 시작하시겠어요?']]){
    const choice=landing.locator('[data-cloud-language="'+language+'"]');

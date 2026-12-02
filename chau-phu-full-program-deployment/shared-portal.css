@@ -30,12 +30,14 @@ body[data-cloud-gate="true"] #app,body[data-cloud-gate="true"] #portalEntry {dis
 
 #cloudGate.cloud-gate-landing, #portalEntry.portal-entry-landing {
   display: block;
+  place-items: normal;
   max-width: none;
   padding: 0;
   background: #eaf0e8;
   color: #233c32;
 }
 .entry-landing {
+  width: 100%;
   max-width: 1700px;
   min-height: 100vh;
   margin-inline: auto;
