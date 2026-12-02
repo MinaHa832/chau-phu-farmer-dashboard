@@ -125,8 +125,31 @@ async function run(){
   }:{error:'AUTH_REQUIRED'})}));
   const live=await cloud.newPage();
   await live.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-  await live.locator('#cloudGate [data-cloud-stage="operations"]').waitFor({timeout:25000});
-  assert.equal(await live.locator('#cloudGate [data-cloud-stage]').count(),2,'live gate two initial choices');
+  const landing=live.locator('#cloudGate .entry-landing');
+  const cards=landing.locator('.entry-landing-card');
+  await landing.waitFor({timeout:25000});
+  assert.equal(await cards.count(),2,'live gate two initial choices');
+  assert.equal(await landing.locator('.entry-landing-mark svg').count(),1,'reuse the existing sprout');
+  const guestLink=landing.getByRole('link',{name:'계정 없이 플랫폼 이용',exact:true});
+  await guestLink.waitFor();
+  assert.equal(await guestLink.getAttribute('href'),'./?mode=guest');
+  assert.equal((await cards.first().boundingBox()).y,(await cards.last().boundingBox()).y,'desktop roles share a row');
+  await live.screenshot({path:path.join(output,'entry-landing-desktop.png')});
+  for(const [language,title] of [['vi','Bạn muốn bắt đầu như thế nào?'],['en','How would you like to start?'],['ko','어떻게 시작하시겠어요?']]){
+   const choice=landing.locator('[data-cloud-language="'+language+'"]');
+   await choice.click();
+   await landing.getByRole('heading',{name:title,exact:true}).waitFor();
+   assert.equal(await choice.getAttribute('aria-pressed'),'true');
+  }
+  await live.setViewportSize({width:390,height:844});
+  assert.ok((await cards.last().boundingBox()).y>(await cards.first().boundingBox()).y,'mobile roles stack');
+  assert.ok(await landing.evaluate(node=>node.scrollWidth<=innerWidth),'mobile landing fits its viewport');
+  await live.screenshot({path:path.join(output,'entry-landing-mobile.png')});
+  await live.setViewportSize({width:1280,height:800});
+  await cards.first().click();
+  await live.locator('#cloudDemoFarm').waitFor();
+  assert.equal(await landing.isVisible(),false,'farmer opens its existing setup screen');
+  await live.locator('#cloudGate [data-cloud-stage="back"]').click();
   await live.locator('#cloudGate [data-cloud-stage="operations"]').click();
   assert.equal(await live.locator('#cloudGate [data-cloud-request-role]').count(),4);
   await live.locator('#cloudGate [data-cloud-request-role="operator"]').click();
@@ -142,6 +165,12 @@ async function run(){
   assert.equal(await live.locator('#cloudGate [data-cloud-stage="operations"]').isVisible(),true);
   assert.equal(await live.locator('#cloudDemoForm').isVisible(),false,'switch role must not reopen the old role form');
   await live.screenshot({path:path.join(output,'demo-switch-role-gateway.png')});
+  await guestLink.click();
+  await live.waitForURL('**/?mode=guest');
+  await landing.getByText('입력과 처리 기록은 이 브라우저 작업공간에 저장됩니다.',{exact:false}).waitFor();
+  await cards.first().click();
+  await live.locator('#cloudDemoFarm').waitFor();
+  console.log('ENTRY_LANDING_PASS desktop and mobile, all three languages, farmer setup, operations roles and guest link');
   await cloud.close();
   console.log('CHROMIUM_E2E_PASS farmer-entry, farm/week daily, operator request/schedule, manager reports, platform formula, ko/vi/en, mobile, Supabase-gate UI (status mocked)');
   console.log('WEEK_PARITY '+JSON.stringify(parity));

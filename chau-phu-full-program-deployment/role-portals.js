@@ -54,22 +54,26 @@
   function renderEntry() {
     const entry = $('portalEntry');
     if(!entry) return;
+    const details=`<div class="portal-entry-footer"><div><b>18</b><span>RMU</span><i></i><b>54</b><span>${t('pilotFarms')}</span><i></i><b>3</b><span>${t('farmsPerRmu')}</span></div><p>${t('demoAccess')}</p></div>`;
+    entry.classList.toggle('portal-entry-landing',entryStage==='choice');
+    if(entryStage==='choice'){
+      entry.innerHTML=window.MekongCloud.entryLanding({languageControl:languageSelect('portalEntryLanguage'),
+        farmer:{tag:'a',attributes:'data-enter-role="farmer" href="?role=farmer"'},
+        operations:'type="button" data-entry-operators',details});
+      return;
+    }
     const labels = {
-      ko:{operatorGate:'운영자',operatorHelp:'담당 업무를 선택하거나 승인된 계정으로 로그인합니다.',back:'처음으로',staffHelp:'운영 역할 선택 · 실제 접근권한은 서버에서 확인',demo:'시연 화면에서만 역할을 선택합니다. Supabase 접속은 승인된 계정 역할로 제한됩니다.'},
-      vi:{operatorGate:'Nhân viên vận hành',operatorHelp:'Chọn nhiệm vụ hoặc đăng nhập bằng tài khoản đã được phê duyệt.',back:'Quay lại',staffHelp:'Chọn vai trò; quyền thực tế do máy chủ xác minh',demo:'Vai trò mẫu không thay thế đăng nhập Supabase.'},
-      en:{operatorGate:'Operations',operatorHelp:'Choose your duties or sign in with an approved account.',back:'Back',staffHelp:'Choose a role; real permissions are enforced by the server',demo:'Demo role choices do not bypass Supabase authentication.'}
-    }[lang()] || {
-      operatorGate:'운영자',operatorHelp:'담당 업무를 선택하거나 승인된 계정으로 로그인합니다.',back:'처음으로',staffHelp:'운영 역할 선택',demo:'시연'
-    };
+      ko:{back:'처음으로',staffHelp:'운영 역할 선택 · 실제 접근권한은 서버에서 확인'},
+      vi:{back:'Quay lại',staffHelp:'Chọn vai trò; quyền thực tế do máy chủ xác minh'},
+      en:{back:'Back',staffHelp:'Choose a role; real permissions are enforced by the server'}
+    }[lang()];
     const roleCard = (key, icon) => '<a class="portal-role-card role-'+key+'" data-enter-role="'+key+'" href="?role='+key+'"><span class="portal-role-icon" aria-hidden="true">'+icon+'</span><h2>'+esc(t(key))+'</h2><p>'+esc(t(key+'Description'))+'</p><span class="portal-role-features">'+esc(t(key+'Features'))+'</span><span class="portal-enter-label">'+esc(t('enter'))+'</span></a>';
-    const cards=entryStage==='operators'
-      ? ['cooperative','operator','platform','manager'].map((key,i)=>roleCard(key,['◫','≈','♙','◇'][i])).join('')
-      : roleCard('farmer','♧')+'<button class="portal-role-card role-operations-gate" type="button" data-entry-operators><span class="portal-role-icon" aria-hidden="true">◫</span><h2>'+esc(labels.operatorGate)+'</h2><p>'+esc(labels.operatorHelp)+'</p><span class="portal-role-features">'+esc(labels.demo)+'</span><span class="portal-enter-label">'+esc(t('enter'))+'</span></button>';
-    const back=entryStage==='operators'?'<button type="button" class="btn btn-secondary" data-entry-back>'+esc(labels.back)+'</button><p>'+esc(labels.staffHelp)+'</p>':'';
+    const cards=['cooperative','operator','platform','manager'].map((key,i)=>roleCard(key,['◫','≈','♙','◇'][i])).join('');
+    const back='<button type="button" class="btn btn-secondary" data-entry-back>'+esc(labels.back)+'</button><p>'+esc(labels.staffHelp)+'</p>';
     entry.innerHTML = `<header class="portal-entry-header"><a class="portal-wordmark" href="./">MEKONG <span>WATER LAB</span></a>${languageSelect('portalEntryLanguage')}</header>
       <div class="portal-entry-intro"><span class="portal-kicker">CHÂU PHÚ · AN GIANG</span><h1>${t('entryTitle')}</h1><p>${t('entryDescription')}</p>${back}</div>
       <div class="portal-role-grid" data-entry-stage="${entryStage}">${cards}</div>
-      <div class="portal-entry-footer"><div><b>18</b><span>RMU</span><i></i><b>54</b><span>${t('pilotFarms')}</span><i></i><b>3</b><span>${t('farmsPerRmu')}</span></div><p>${t('demoAccess')}</p></div>`;
+      ${details}`;
   }
   function heading(id, title, description) {
     return `<div class="page-heading"><div><div class="eyebrow">MEKONG WATER LAB / ${id.toUpperCase()}</div><h1 data-portal-page-title>${title}</h1><p data-portal-page-description>${description}</p></div><span class="mode-pill" data-portal-scope-label></span></div>`;
